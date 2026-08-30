@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A simulated enterprise customer launch showing safe migration, approval, retry, rollback, and audit controls." />
+    <title>Customer Launch Control Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Customer Launch home">
+        <span class="brand-mark">CL</span>
+        <span>Customer Launch</span>
+      </a>
+      <div class="topbar-actions">
+        <span class="mode-pill"><span class="status-dot"></span>Simulation mode</span>
+        <button class="text-button" id="reset-button">Reset run</button>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero shell">
+        <div class="eyebrow">FORWARD DEPLOYED ENGINEERING CASE STUDY</div>
+        <div class="hero-grid">
+          <div>
+            <h1>Move customer data without gambling with the customer.</h1>
+            <p class="hero-copy">A reviewable launch workflow for 10,000 legacy records. It profiles risk, previews every change, blocks writes until approval, resumes safely after interruption, and keeps an audit receipt.</p>
+            <div class="hero-actions">
+              <button class="primary-button" id="primary-action">Profile source data</button>
+              <a class="secondary-button" href="#evidence">See acceptance proof</a>
+            </div>
+          </div>
+          <aside class="brief-card">
+            <div class="brief-label">Simulated customer</div>
+            <h2>Acme Field Systems</h2>
+            <dl>
+              <div><dt>Source</dt><dd>Legacy CRM export</dd></div>
+              <div><dt>Target</dt><dd>Salesforce</dd></div>
+              <div><dt>Risk</dt><dd>Duplicate or invalid customer records</dd></div>
+              <div><dt>Decision owner</dt><dd>Customer operations lead</dd></div>
+            </dl>
+            <p class="truth-note">Portfolio simulation. No claim of real customer deployment or production ownership.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="shell run-panel" aria-labelledby="run-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">LIVE CONTROL ROOM</div>
+            <h2 id="run-title">Run <span id="run-id">RUN-2026-08-29-001</span></h2>
+          </div>
+          <span class="stage-badge" id="stage-badge">Intake</span>
+        </div>
+
+        <div class="pipeline" id="pipeline" aria-label="Migration stages"></div>
+
+        <div class="metric-grid">
+          <article class="metric-card"><span>Source records</span><strong id="source-count">10,000</strong><small>Deterministic test dataset</small></article>
+          <article class="metric-card"><span>Approved records</span><strong id="accepted-count">—</strong><small>Eligible for mapping</small></article>
+          <article class="metric-card"><span>Quarantined</span><strong id="quarantine-count">—</strong><small>No silent repair</small></article>
+          <article class="metric-card accent"><span>External writes</span><strong id="write-count">0</strong><small id="write-note">Blocked pending approval</small></article>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="action-card">
+            <div class="card-heading">
+              <div>
+                <div class="card-kicker">NEXT CONTROL</div>
+                <h3 id="action-title">Profile the source</h3>
+              </div>
+              <span class="step-number" id="step-number">01</span>
+            </div>
+            <p id="action-description">Inspect completeness, uniqueness, location values, email format, and seat counts before mapping anything.</p>
+            <div class="approval-box" id="approval-box" hidden>
+              <label for="approver">Approver identity</label>
+              <input id="approver" value="customer-owner@acme.test" />
+              <p>Scope: create Accounts and Contacts for accepted records. No updates or deletes.</p>
+            </div>
+            <div class="action-row">
+              <button class="primary-button" id="stage-action">Run profile</button>
+              <button class="danger-button" id="interrupt-action" hidden>Simulate interruption</button>
+              <button class="secondary-button" id="rollback-action" hidden>Approve rollback</button>
+            </div>
+            <p class="action-feedback" id="action-feedback" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="audit-card">
+            <div class="card-heading compact">
+              <div>
+                <div class="card-kicker">EVIDENCE RECEIPTS</div>
+                <h3>Audit trail</h3>
+              </div>
+              <button class="text-button" id="download-audit">Download JSON</button>
+            </div>
+            <ol class="audit-list" id="audit-list"></ol>
+          </section>
+        </div>
+      </section>
+
+      <section class="shell evidence-section" id="evidence">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">ACCEPTANCE PROOF</div>
+            <h2>What the system must prove</h2>
+          </div>
+        </div>
+        <div class="proof-grid" id="proof-grid"></div>
+      </section>
+
+      <section class="shell architecture-section">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">SYSTEM BOUNDARIES</div>
+            <h2>Human judgment stays in the loop</h2>
+          </div>
+        </div>
+        <div class="architecture-flow">
+          <div class="arch-node"><span>01</span><strong>Legacy export</strong><small>Read-only source</small></div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node"><span>02</span><strong>Profile + map</strong><small>Deterministic rules</small></div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node approval"><span>03</span><strong>Human approval</strong><small>Named scope owner</small></div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node"><span>04</span><strong>Salesforce adapter</strong><small>Simulation in this release</small></div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node"><span>05</span><strong>Audit + rollback</strong><small>Evidence for every action</small></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="shell">
+      <p>Built as an FDE portfolio case study. The interface demonstrates controls, not a production customer deployment.</p>
+      <a href="#top">Back to top</a>
+    </footer>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
