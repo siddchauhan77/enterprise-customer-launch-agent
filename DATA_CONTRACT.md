@@ -38,7 +38,7 @@ The profile gate quarantines invalid records. It does not infer or silently repa
 
 ## Target mapping
 
-Each accepted source record maps to one Salesforce `Account` and one `Contact`.
+Each accepted source record maps to one Salesforce-compatible mock `Account` and one mock `Contact`.
 
 `legacy_id` becomes the external idempotency key source. A retry reuses the same key and skips a completed record.
 
@@ -48,13 +48,13 @@ Each accepted source record maps to one Salesforce `Account` and one `Contact`.
 2. Data profile
 3. Field mapping
 4. Zero-write dry-run
-5. Named human approval
+5. Named human approval with an immutable scope fingerprint
 6. Idempotent execution
 7. Count verification or approved rollback
 
 ## External system boundary
 
-The current release uses a deterministic Salesforce simulation adapter. It does not claim an authenticated Salesforce deployment.
+The current release uses a deterministic Salesforce-compatible mock adapter. It requires no Salesforce account and does not claim an authenticated Salesforce deployment.
 
 A future authenticated adapter must preserve the same interface and controls:
 

@@ -39,7 +39,7 @@
             <h2>Acme Field Systems</h2>
             <dl>
               <div><dt>Source</dt><dd>Legacy CRM export</dd></div>
-              <div><dt>Target</dt><dd>Salesforce</dd></div>
+              <div><dt>Target</dt><dd>Salesforce-compatible mock</dd></div>
               <div><dt>Risk</dt><dd>Duplicate or invalid customer records</dd></div>
               <div><dt>Decision owner</dt><dd>Customer operations lead</dd></div>
             </dl>
@@ -63,7 +63,7 @@
           <article class="metric-card"><span>Source records</span><strong id="source-count">10,000</strong><small>Deterministic test dataset</small></article>
           <article class="metric-card"><span>Approved records</span><strong id="accepted-count">—</strong><small>Eligible for mapping</small></article>
           <article class="metric-card"><span>Quarantined</span><strong id="quarantine-count">—</strong><small>No silent repair</small></article>
-          <article class="metric-card accent"><span>External writes</span><strong id="write-count">0</strong><small id="write-note">Blocked pending approval</small></article>
+          <article class="metric-card accent"><span>Mock target writes</span><strong id="write-count">0</strong><small id="write-note">Blocked pending approval</small></article>
         </div>
 
         <div class="workspace-grid">
@@ -79,7 +79,7 @@
             <div class="approval-box" id="approval-box" hidden>
               <label for="approver">Approver identity</label>
               <input id="approver" value="customer-owner@acme.test" />
-              <p>Scope: create Accounts and Contacts for accepted records. No updates or deletes.</p>
+              <p>Scope: create mock Account and Contact objects for accepted records. No updates or deletes. Approval locks a scope fingerprint.</p>
             </div>
             <div class="action-row">
               <button class="primary-button" id="stage-action">Run profile</button>
@@ -126,9 +126,23 @@
           <div class="arch-arrow">→</div>
           <div class="arch-node approval"><span>03</span><strong>Human approval</strong><small>Named scope owner</small></div>
           <div class="arch-arrow">→</div>
-          <div class="arch-node"><span>04</span><strong>Salesforce adapter</strong><small>Simulation in this release</small></div>
+          <div class="arch-node"><span>04</span><strong>Mock target adapter</strong><small>Salesforce-compatible schema</small></div>
           <div class="arch-arrow">→</div>
           <div class="arch-node"><span>05</span><strong>Audit + rollback</strong><small>Evidence for every action</small></div>
+        </div>
+      </section>
+
+      <section class="shell evidence-section" aria-labelledby="meaning-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">WHY THIS PROJECT MATTERS</div>
+            <h2 id="meaning-title">It proves control design, not Salesforce employment.</h2>
+          </div>
+        </div>
+        <div class="proof-grid">
+          <article class="proof-card passed"><span class="proof-status">PROVED</span><strong>Safe workflow design</strong><p>Quality gates, dry-run, named approval, frozen scope, retry safety, and rollback.</p></article>
+          <article class="proof-card passed"><span class="proof-status">PROVED</span><strong>Failure recovery</strong><p>A seeded interruption resumes without duplicating previously written mock records.</p></article>
+          <article class="proof-card"><span class="proof-status">NOT CLAIMED</span><strong>Production integration</strong><p>No Salesforce account, customer data, authenticated API, adoption, or business outcome.</p></article>
         </div>
       </section>
     </main>

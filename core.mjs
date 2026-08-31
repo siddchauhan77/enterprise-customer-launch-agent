@@ -114,6 +114,16 @@ export function idempotencyKey(runId, record) {
   return `${runId}:${record.legacy_id}`;
 }
 
+export function scopeFingerprint(mapped) {
+  const scope = mapped.map((item) => item.source.legacy_id).sort().join("|");
+  let hash = 2166136261;
+  for (let index = 0; index < scope.length; index += 1) {
+    hash ^= scope.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `SCOPE-${mapped.length}-${(hash >>> 0).toString(16).padStart(8, "0")}`;
+}
+
 export function createRun(records, runId = "RUN-2026-08-29-001") {
   return {
     id: runId,
@@ -127,6 +137,7 @@ export function createRun(records, runId = "RUN-2026-08-29-001") {
     quarantined: [],
     interruptedAt: null,
     rollbackReceipt: null,
+    adapter: { name: "Salesforce-compatible mock", mode: "simulation", authenticated: false },
     audit: [auditEvent("run_created", { sourceCount: records.length }, runId)]
   };
 }
@@ -175,7 +186,13 @@ export function dryRun(run) {
 
 export function requestApproval(run, requestedBy = "fde@sidd-portfolio.test") {
   if (run.stage !== "dry_run") throw new Error("Approval request requires dry run");
-  const approval = { status: "pending", requestedBy, approvedBy: null, scope: `${run.mapped.length} Accounts and ${run.mapped.length} Contacts` };
+  const approval = {
+    status: "pending",
+    requestedBy,
+    approvedBy: null,
+    scope: `${run.mapped.length} Accounts and ${run.mapped.length} Contacts`,
+    scopeFingerprint: scopeFingerprint(run.mapped)
+  };
   return { ...run, stage: "approval_pending", approval, audit: appendAudit(run, "approval_requested", approval) };
 }
 
@@ -188,6 +205,7 @@ export function approveRun(run, approvedBy = "customer-owner@acme.test") {
 export function executeBatch(run, options = {}) {
   if (!["approved", "executing"].includes(run.stage)) throw new Error("Execution requires approval");
   if (run.approval?.status !== "approved") throw new Error("External writes require approved scope");
+  if (run.approval.scopeFingerprint !== scopeFingerprint(run.mapped)) throw new Error("Approved scope changed. Run a new dry-run and approval cycle");
   const batchSize = options.batchSize || run.mapped.length;
   const interruptAfter = options.interruptAfter ?? null;
   const existing = new Set(run.writeKeys);

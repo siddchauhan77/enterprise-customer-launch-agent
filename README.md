@@ -4,11 +4,11 @@ An FDE portfolio case study showing a safe customer-data launch workflow.
 
 ## Problem
 
-A customer wants to move 10,000 legacy CRM records into Salesforce. Invalid fields, interrupted jobs, duplicate retries, and unapproved writes create operational and financial risk.
+A fictional customer wants to move 10,000 legacy CRM records through a Salesforce-compatible launch process. Invalid fields, interrupted jobs, duplicate retries, scope drift, and unapproved writes create operational and financial risk.
 
 ## Process
 
-The app profiles the source, quarantines invalid records, maps accepted records, previews changes, requests approval, executes idempotent simulated writes, resumes after interruption, and produces evidence receipts.
+The app profiles the source, quarantines invalid records, maps accepted records, previews changes, fingerprints the approved scope, executes idempotent mock writes, resumes after interruption, and produces evidence receipts.
 
 ## Payoff
 
@@ -16,7 +16,7 @@ The decision owner sees the proposed scope before any write. The operator sees e
 
 ## Honest boundary
 
-This release uses a simulated Salesforce adapter and fictional data. It does not claim real customer deployment, production ownership, or customer adoption.
+This release uses a Salesforce-compatible mock adapter and fictional data. It requires no Salesforce account. It does not claim authenticated Salesforce work, customer deployment, production ownership, or customer adoption.
 
 ## Run locally
 
@@ -48,8 +48,10 @@ Open `http://localhost:8808`.
 
 • Every material gate creates an audit receipt
 
+• Approval fingerprint blocks post-approval scope drift
+
 • Rollback requires a named human and restores the baseline
 
-• UI labels the external connector as a simulation
+• UI labels the target adapter as an unauthenticated simulation
 
 See [DATA_CONTRACT.md](DATA_CONTRACT.md) for field mappings and boundaries.

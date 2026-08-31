@@ -113,3 +113,15 @@ test("uses one idempotency key per accepted legacy record", () => {
   assert.equal(run.writeKeys.length, run.profile.accepted);
   assert.equal(new Set(run.writeKeys).size, run.profile.accepted);
 });
+
+test("blocks execution when approved scope changes", () => {
+  let run = approvedRun(250);
+  run = { ...run, mapped: run.mapped.slice(0, -1) };
+  assert.throws(() => executeBatch(run), /Approved scope changed/);
+  assert.equal(run.written.length, 0);
+});
+
+test("discloses an unauthenticated simulation adapter", () => {
+  const run = createRun(generateLegacyRecords(10));
+  assert.deepEqual(run.adapter, { name: "Salesforce-compatible mock", mode: "simulation", authenticated: false });
+});
