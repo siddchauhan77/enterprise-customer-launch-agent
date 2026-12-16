@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Audit migration and validation",
+    "locale": "en",
+    "output": ".archify/architecture-audit-20261216-170831/audit.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/siddchauhan77/enterprise-customer-launch-agent.git",
+      "revision": "e2e660e967613561941250205834608dc0f39d88"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "fac",
+      "type": "external",
+      "label": "FAC exports",
+      "sublabel": "Three CSV files",
+      "explanation": "The crosswalk links old and new IDs. Two additional files document inspections and known issues.",
+      "sources": [
+        {
+          "path": "scripts/inspect_fac.py",
+          "line": 19,
+          "end_line": 24
+        },
+        {
+          "path": "docs/report.md",
+          "line": 19,
+          "end_line": 21
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "type": "backend",
+      "label": "Python checks",
+      "sublabel": "Audit year 2022",
+      "explanation": "Match the Census key and GSA report ID. Duplicate identifiers and unmatched evidence stop the build.",
+      "sources": [
+        {
+          "path": "scripts/build.py",
+          "line": 27,
+          "end_line": 43
+        },
+        {
+          "path": "scripts/build.py",
+          "line": 44,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "snapshot",
+      "type": "cloud",
+      "label": "Published snapshot",
+      "sublabel": "fac.json",
+      "explanation": "The site serves the prepared data. It changes only after a new build is published.",
+      "sources": [
+        {
+          "path": "scripts/build.py",
+          "line": 54,
+          "end_line": 58
+        },
+        {
+          "path": "app.js",
+          "line": 20,
+          "end_line": 24
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "Review console",
+      "sublabel": "Browser and JavaScript",
+      "explanation": "The console checks totals before showing the register. Review flagged fields or request missing inspection evidence.",
+      "sources": [
+        {
+          "path": "app.js",
+          "line": 20,
+          "end_line": 31
+        },
+        {
+          "path": "app.js",
+          "line": 92,
+          "end_line": 108
+        },
+        {
+          "path": "docs/report.md",
+          "line": 7,
+          "end_line": 17
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "type": "frontend",
+      "label": "Browser checks",
+      "sublabel": "core.mjs",
+      "explanation": "An invalid row takes priority. Otherwise a missing inspection is a separate category. Matching alone cannot prove financial accuracy.",
+      "sources": [
+        {
+          "path": "core.mjs",
+          "line": 1,
+          "end_line": 25
+        },
+        {
+          "path": "app.js",
+          "line": 13,
+          "end_line": 24
+        },
+        {
+          "path": "docs/report.md",
+          "line": 23,
+          "end_line": 34
+        }
+      ]
+    },
+    {
+      "id": "marks",
+      "type": "database",
+      "label": "Review marks",
+      "sublabel": "Local browser storage",
+      "explanation": "Each snapshot has its own list of reviewed report IDs. A mark stays on this browser.",
+      "sources": [
+        {
+          "path": "app.js",
+          "line": 27,
+          "end_line": 28
+        },
+        {
+          "path": "app.js",
+          "line": 62,
+          "end_line": 69
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "type": "external",
+      "label": "Review file",
+      "sublabel": "Filtered JSON",
+      "explanation": "On export, the analyst gets a file with the filtered reports, source information and local review marks.",
+      "sources": [
+        {
+          "path": "app.js",
+          "line": 4,
+          "end_line": 11
+        },
+        {
+          "path": "app.js",
+          "line": 103,
+          "end_line": 108
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "fac",
+      "to": "build",
+      "label": "CSV inputs",
+      "id": "fac-to-build"
+    },
+    {
+      "from": "build",
+      "to": "snapshot",
+      "label": "Write if valid",
+      "id": "build-to-snapshot"
+    },
+    {
+      "from": "snapshot",
+      "to": "console",
+      "label": "JSON on load",
+      "id": "snapshot-to-console"
+    },
+    {
+      "from": "console",
+      "to": "rules",
+      "label": "Check and filter",
+      "id": "console-to-rules"
+    },
+    {
+      "from": "console",
+      "to": "marks",
+      "label": "Load or save",
+      "id": "console-to-marks"
+    },
+    {
+      "from": "console",
+      "to": "export",
+      "label": "On export",
+      "id": "console-to-export"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Inputs",
+      "items": [
+        "43,448 successful transfers",
+        "43,038 inspection rows",
+        "586 invalid rows overlap both files"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "996 for follow-up",
+      "items": [
+        "586 flagged \u2192 verify fields",
+        "410 without inspection \u2192 request logs"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "42,452 other matches",
+      "items": [
+        "Inspection present and no invalid row",
+        "Amounts still need separate checks"
+      ]
+    }
+  ]
+}

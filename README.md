@@ -30,9 +30,11 @@ Review marks stay in your browser. This independent study reads historical metad
 
 Python checks identifiers and prepares a public snapshot. Vercel serves the site. JavaScript checks the totals and filters the snapshot in the browser.
 
-![Three FAC files flow through Python ID checks into a browser console with three review groups and a worked example](docs/audit-map.png)
+[Explore the interactive architecture](https://enterprise-customer-launch-agent.vercel.app/docs/audit) · [SVG](docs/audit.svg) · [Editable Archify source](docs/audit.archify.json)
 
-[Open the diagram as a PDF](docs/audit-map.pdf)
+![FAC exports flow through Python checks into fac.json. The browser checks and filters reports, stores review marks locally and exports a selected review file.](docs/audit.svg)
+
+Select a component in the [Archify](https://github.com/tt-a1i/archify) viewer to inspect the code behind it. For a worked example using Census ID 247273, open the illustrated walkthrough as a [PNG](docs/audit-map.png) or [PDF](docs/audit-map.pdf).
 
 ## Reproduce
 
