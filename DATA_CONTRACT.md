@@ -1,83 +1,10 @@
-# Customer Launch Data Contract
+# FAC 2022 snapshot
 
-## Status
+The [source index](https://www.fac.gov/data/download/migration/) links three CSVs. The crosswalk spans years. Filter audit_year as text, never by the fiscal date prefix of report_id. Join by audit year and DBKEY and require matching report_id. In-scope duplicate DBKEYs, repeated report IDs, absent identifiers, unmatched metadata, malformed JSON and unexpected migration statuses stop the build.
 
-Portfolio simulation. No real customer data enters this project.
+- manifest contains per-file URL, SHA-256 of original bytes, size, headers, year counts and profile checks. Nonempty JSON counts refer to rows, not nested entries.
+- audits stores [dbkey, report_id, crosswalk row ID, inspection evidence, invalid evidence]. Identifiers are strings. Null means no corresponding row.
+- Evidence stores [source row ID, mapping counts]. Counts are occurrences of nested evidence objects keyed by zero-based index into mappings. A mapping stores [table, Census columns, GSA field, transformation functions]. Repeated entries are not necessarily independent errors or changed values.
+- The JSON review export expands each filtered submission into named fields, retains the mapping dictionary and global manifest, and adds local review state. A mark does not resolve an underlying issue.
 
-## Source
-
-The source generator creates 10,000 deterministic fictional legacy CRM records with seed `20260829`.
-
-Each record includes:
-
-• `legacy_id`
-
-• `company_name`
-
-• `contact_name`
-
-• `contact_email`
-
-• `industry`
-
-• `state`
-
-• `seats`
-
-• `annual_value`
-
-## Seeded data failures
-
-• Missing contact email
-
-• Unsupported state code
-
-• Negative seat count
-
-The profile gate quarantines invalid records. It does not infer or silently repair values.
-
-## Target mapping
-
-Each accepted source record maps to one Salesforce-compatible mock `Account` and one mock `Contact`.
-
-`legacy_id` becomes the external idempotency key source. A retry reuses the same key and skips a completed record.
-
-## Release gates
-
-1. Source intake
-2. Data profile
-3. Field mapping
-4. Zero-write dry-run
-5. Named human approval with an immutable scope fingerprint
-6. Idempotent execution
-7. Count verification or approved rollback
-
-## External system boundary
-
-The current release uses a deterministic Salesforce-compatible mock adapter. It requires no Salesforce account and does not claim an authenticated Salesforce deployment.
-
-A future authenticated adapter must preserve the same interface and controls:
-
-• Read credentials from server-side environment variables
-
-• Never expose tokens in browser code or audit receipts
-
-• Use Salesforce external IDs for upsert safety
-
-• Keep approval scope immutable during execution
-
-• Record request identifiers and response status without customer PII
-
-• Stop on permission, schema, or rate-limit errors
-
-## Limitations
-
-• Fictional customer and generated data
-
-• No production Salesforce organization
-
-• No measured customer adoption
-
-• No external Jira ticket writes in this release
-
-• Browser storage tracks demonstration progress only
+Raw field values, tax IDs and UEIs stay out of the published extract. Field names and identifiers are retained for traceability. A match does not verify dollar amounts or audit conclusions.

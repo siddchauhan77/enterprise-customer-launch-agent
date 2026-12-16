@@ -1,3 +1,4 @@
 .DS_Store
 .vercel
 test-artifacts/
+__pycache__/

@@ -1,70 +1,6 @@
-import {
-  STAGE_LABELS,
-  STAGES,
-  approveRun,
-  createRun,
-  dryRun,
-  executeBatch,
-  generateLegacyRecords,
-  mapRun,
-  profileRun,
-  requestApproval,
-  rollbackRun,
-  serializeRun
-} from "./core.mjs";
-
-const STORAGE_KEY = "customer-launch-run-v1";
-const records = generateLegacyRecords();
-let run = restoreRun() || createRun(records);
-
-const stageAction = document.querySelector("#stage-action");
-const primaryAction = document.querySelector("#primary-action");
-const interruptAction = document.querySelector("#interrupt-action");
-const rollbackAction = document.querySelector("#rollback-action");
-const feedback = document.querySelector("#action-feedback");
-
-const actionContent = {
-  intake: ["Profile the source", "Inspect completeness, uniqueness, location values, email format, and seat counts before mapping anything.", "Run profile"],
-  profiled: ["Review and map", "Convert accepted legacy fields into Salesforce-compatible Account and Contact objects. Quarantined rows stay outside the write path.", "Generate mapping"],
-  mapped: ["Preview every change", "Calculate planned creates, updates, and deletes without sending an external request.", "Run dry-run"],
-  dry_run: ["Request customer approval", "Freeze the proposed scope and send it to a named customer owner. Execution remains blocked.", "Request approval"],
-  approval_pending: ["Approve the bounded scope", "Confirm the approver identity and approve only the previewed Account and Contact creates.", "Approve migration"],
-  approved: ["Execute the first batch", "Write through the mock adapter using one idempotency key per legacy record. The approved scope fingerprint must still match.", "Start migration"],
-  executing: ["Resume safely", "Continue after the seeded interruption. Existing idempotency keys skip records already written.", "Retry remaining records"],
-  completed: ["Verify or roll back", "The expected record count and write receipts match. A human-approved rollback remains available.", "Download final receipt"],
-  rolled_back: ["Baseline restored", "All simulated writes were removed through an approved rollback. Start a new run to repeat the case.", "Download rollback receipt"]
-};
-
-function restoreRun() {
-  try {
-    const snapshot = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!snapshot) return null;
-    let restored = { ...createRun(records), ...snapshot, quarantined: [], acceptedRecords: [] };
-    if (snapshot.stage !== "intake") {
-      const profiled = profileRun(createRun(records, snapshot.id), records);
-      restored.acceptedRecords = profiled.acceptedRecords;
-      restored.quarantined = profiled.quarantined;
-    }
-    if (["mapped", "dry_run", "approval_pending", "approved", "executing", "completed", "rolled_back"].includes(snapshot.stage)) {
-      restored = mapRun({ ...restored, stage: "profiled" });
-      restored = { ...restored, ...snapshot };
-    }
-    return restored;
-  } catch {
-    localStorage.removeItem(STORAGE_KEY);
-    return null;
-  }
-}
-
-function persist() {
-  const { acceptedRecords, mapped, quarantined, ...snapshot } = run;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-}
-
 function compactNumber(value) {
   return value === null || value === undefined ? "—" : Intl.NumberFormat("en-US").format(value);
 }
-
 function downloadJson(name, value) {
   const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
   const link = document.createElement("a");
@@ -74,103 +10,102 @@ function downloadJson(name, value) {
   URL.revokeObjectURL(link.href);
 }
 
-function stageIndex(stage) {
-  return STAGES.indexOf(stage);
-}
+import {status, reconcile, select} from './core.mjs'
+const el = id => document.getElementById(id)
+const fmt = compactNumber
+const human = s => s.replaceAll('_',' ')
+const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+el('about').onclick = () => document.querySelector('dialog').showModal()
 
-function proofCards() {
-  const tests = [
-    ["No silent repair", "Invalid rows enter quarantine with reason codes.", Boolean(run.profile)],
-    ["Zero pre-approval writes", "Dry-run records zero external writes.", Boolean(run.dryRun?.externalWrites === 0)],
-    ["Named human approval", "Execution requires an approved identity and frozen scope.", run.approval?.status === "approved"],
-    ["Approval scope integrity", "A scope fingerprint blocks execution if mapped records change after approval.", run.stage === "completed" || run.stage === "rolled_back"],
-    ["Retry deduplication", "Idempotency keys keep retries from writing duplicates.", run.stage === "completed" || run.stage === "rolled_back"],
-    ["Expected count verified", "Accepted records equal unique completed writes.", run.stage === "completed"],
-    ["Rollback receipt", "Approved rollback records removals and restored baseline.", Boolean(run.rollbackReceipt?.restoredBaseline)],
-    ["Audit coverage", "Every gate produces a machine-readable evidence receipt.", run.audit.length >= 6],
-    ["Honest production claim", "The UI labels the target adapter as unauthenticated simulation.", true]
-  ];
-  return tests;
-}
-
-function render() {
-  document.querySelector("#stage-badge").textContent = STAGE_LABELS[run.stage];
-  document.querySelector("#source-count").textContent = compactNumber(run.sourceCount);
-  document.querySelector("#accepted-count").textContent = compactNumber(run.profile?.accepted);
-  document.querySelector("#quarantine-count").textContent = compactNumber(run.profile?.quarantined);
-  document.querySelector("#write-count").textContent = compactNumber(run.written.length);
-  document.querySelector("#write-note").textContent = run.approval?.status === "approved" ? "Approved mock writes" : "Blocked pending approval";
-
-  const currentIndex = stageIndex(run.stage);
-  document.querySelector("#pipeline").innerHTML = STAGES.slice(0, 8).map((stage, index) => {
-    const state = index < currentIndex ? "complete" : index === currentIndex ? "active" : "";
-    return `<div class="pipeline-step ${state}">${STAGE_LABELS[stage]}</div>`;
-  }).join("");
-
-  const [title, description, label] = actionContent[run.stage];
-  document.querySelector("#action-title").textContent = title;
-  document.querySelector("#action-description").textContent = description;
-  document.querySelector("#step-number").textContent = String(Math.min(currentIndex + 1, 8)).padStart(2, "0");
-  stageAction.textContent = label;
-  primaryAction.textContent = label;
-  document.querySelector("#approval-box").hidden = run.stage !== "approval_pending";
-  interruptAction.hidden = run.stage !== "approved";
-  rollbackAction.hidden = !["executing", "completed"].includes(run.stage);
-
-  document.querySelector("#audit-list").innerHTML = [...run.audit].reverse().slice(0, 12).map((event) => `
-    <li>
-      <span class="audit-pip"></span>
-      <div><strong>${event.type.replaceAll("_", " ")}</strong><span>${event.receipt_id}</span></div>
-      <time>${event.at.slice(11, 16)}</time>
-    </li>`).join("");
-
-  document.querySelector("#proof-grid").innerHTML = proofCards().map(([titleText, detail, passed]) => `
-    <article class="proof-card ${passed ? "passed" : ""}">
-      <span class="proof-status">${passed ? "EVIDENCE READY" : "PENDING"}</span>
-      <strong>${titleText}</strong>
-      <p>${detail}</p>
-    </article>`).join("");
-  persist();
-}
-
-function advance() {
-  feedback.textContent = "";
-  try {
-    switch (run.stage) {
-      case "intake": run = profileRun(run, records); feedback.textContent = `${run.profile.accepted} accepted. ${run.profile.quarantined} quarantined.`; break;
-      case "profiled": run = mapRun(run); feedback.textContent = `${run.mapped.length} Account and Contact mappings created.`; break;
-      case "mapped": run = dryRun(run); feedback.textContent = `${run.dryRun.plannedObjects} planned creates. Zero external writes.`; break;
-      case "dry_run": run = requestApproval(run); feedback.textContent = "Scope frozen. Execution remains blocked."; break;
-      case "approval_pending": run = approveRun(run, document.querySelector("#approver").value.trim()); feedback.textContent = `Approved by ${run.approval.approvedBy}. Scope ${run.approval.scopeFingerprint}.`; break;
-      case "approved": run = executeBatch(run); feedback.textContent = `${run.written.length} unique customer records written and verified.`; break;
-      case "executing": run = executeBatch(run); feedback.textContent = `${run.written.length} unique writes after safe retry. Duplicate writes: 0.`; break;
-      case "completed": downloadJson(`${run.id}-final-receipt.json`, serializeRun(run)); break;
-      case "rolled_back": downloadJson(`${run.id}-rollback-receipt.json`, serializeRun(run)); break;
-    }
-    render();
-  } catch (error) {
-    feedback.textContent = error.message;
+async function start(){
+  const data = await (await fetch('fac.json')).json()
+  const {manifest, mappings, audits} = data
+  const counts = reconcile(data)
+  const labels = ['Crosswalk submissions','Invalid records','Without inspection','Matched, no flag']
+  const size = 9
+  let group = 'FAC flagged', page = 0, current, filtered
+  const storage = 'fac-review-'+Object.values(manifest).map(x=>x.sha256).join('-')
+  const reviewed = new Set(JSON.parse(localStorage.getItem(storage)||'[]'))
+  const inspected = manifest.inspection.rows_by_year['2022']
+  el('summary').textContent = fmt(inspected)+' submissions have inspection evidence ('+(inspected/audits.length*100).toFixed(2)+'%). All crosswalk entries show SUCCESS, including the FAC flags.'
+  for (const [name,info] of Object.entries(manifest)){
+    el('files').insertAdjacentHTML('beforeend','<p><a href="'+info.source+'">'+name+' CSV ↗</a> · '+fmt(info.rows_by_year['2022'])+' rows in scope<br><small>SHA-256 '+info.sha256+'</small></p>')
   }
+  const areas = new Set(audits.flatMap(row=>Object.keys(row[4]?.[1]||{}).map(i=>mappings[i][0])))
+  for(const area of areas) el('area').add(new Option(human(area),area))
+  for(const [i,name] of Object.keys(counts).entries()){
+    const b = document.createElement('button')
+    b.innerHTML = labels[i]+'<b>'+fmt(counts[name])+'</b>'
+    b.onclick = ()=>{
+      group=name
+      el('area').value=el('query').value=''
+      refresh()
+    }
+    el('metrics').append(b)
+  }
+
+  function evidence(row){
+    if (!row) return ''
+    return Object.entries(row[1]).map(([index,n])=>{
+      const [table,cols,target,rules] = mappings[index].map(escape)
+      return '<div class="mapping"><small>'+human(table)+' · '+fmt(n)+' '+(n===1?'entry':'entries')+'</small><div>'+cols+' → <strong>'+target+'</strong></div><small>'+rules+'</small></div>'
+    }).join('')
+  }
+  function detail(){
+    const box = el('detail')
+    if(!current){box.textContent='No submission selected.';return}
+    const [,id,source,inspection,invalid] = current
+    const advice = invalid ? 'Compare flagged fields with the source schedule and request confirmation before sign-off.' :
+      inspection ? 'Confirm the field mappings against the target schema.' : 'Request the inspection log before closing this evidence gap.'
+    box.innerHTML = '<div class="kicker">Submission evidence</div><h2>'+escape(id)+'</h2><small>Crosswalk #'+source+' · Inspection '+(inspection?'#'+inspection[0]:'absent')+' · Invalid '+(invalid?'#'+invalid[0]:'absent')+'</small><p>'+advice+'</p><button id="mark"></button>'+
+      (invalid?'<h3>Flagged fields</h3>'+evidence(invalid):'')+
+      (inspection?'<details '+(invalid?'':'open')+'><summary>Inspection mappings</summary>'+evidence(inspection)+'</details>':'')
+    el('mark').textContent = reviewed.has(id)?'✓ Reviewed · Undo':'Mark reviewed'
+    el('mark').onclick=()=>{
+      if(reviewed.has(id)) reviewed.delete(id)
+      else reviewed.add(id)
+      localStorage.setItem(storage,JSON.stringify([...reviewed]))
+      render()
+    }
+  }
+  function render(){
+    const visible=filtered.slice(page*size,(page+1)*size)
+    el('count').textContent=fmt(filtered.length)+' results'
+    el('pages').textContent=filtered.length ? fmt(page+1)+' / '+fmt(Math.ceil(filtered.length/size)) : '0 results'
+    el('prev').disabled=!page
+    el('next').disabled=(page+1)*size>=filtered.length
+    el('list').textContent=visible.length?'':'No matches. Try another search or select all submissions.'
+    for(const row of visible){
+      const b=document.createElement('button')
+      b.className='row'
+      b.setAttribute('aria-pressed',row===current)
+      b.innerHTML='<span>'+escape(row[1])+(reviewed.has(row[1])?' ✓':'')+'</span><span>'+escape(row[0])+'</span><em class="'+(row[4]?'flag':row[3]?'ok':'gap')+'">'+status(row)+'</em>'
+      b.onclick=()=>{
+        current=row
+        render()
+        if(innerWidth<900) el('detail').scrollIntoView()
+      }
+      el('list').append(b)
+    }
+    detail()
+    el('export').disabled=!filtered.length
+  }
+  function refresh(p=0){
+    page=p
+    filtered=select(data,group,el('query').value,el('area').value)
+    current=filtered[page*size]
+    Array.from(el('metrics').children).forEach((b,i)=>b.setAttribute('aria-pressed',Object.keys(counts)[i]===group))
+    render()
+  }
+  el('query').oninput=()=>{group='All';refresh()}
+  el('area').onchange=()=>{group=el('area').value?'FAC flagged':'All';refresh()}
+  el('prev').onclick=()=>refresh(page-1)
+  el('next').onclick=()=>refresh(page+1)
+  el('export').onclick=()=>downloadJson('FAC-2022-review.json',{
+    year:2022,manifest,counts,mappings,group,area:el('area').value,query:el('query').value,
+    submissions:filtered.map(row=>({dbkey:row[0],report_id:row[1],crosswalk_id:row[2],status:status(row),reviewed:reviewed.has(row[1]),inspection:row[3],invalid:row[4]}))
+  })
+  refresh()
+  document.querySelector('.panes').hidden=false
 }
-
-stageAction.addEventListener("click", advance);
-primaryAction.addEventListener("click", () => { document.querySelector("#run-title").scrollIntoView({ behavior: "smooth" }); advance(); });
-interruptAction.addEventListener("click", () => {
-  run = executeBatch(run, { interruptAfter: 2117 });
-  feedback.textContent = "Connection interrupted after 2,117 writes. Retry path is ready.";
-  render();
-});
-rollbackAction.addEventListener("click", () => {
-  run = rollbackRun(run);
-  feedback.textContent = `Rollback removed ${run.rollbackReceipt.removed} simulated records and restored the baseline.`;
-  render();
-});
-document.querySelector("#download-audit").addEventListener("click", () => downloadJson(`${run.id}-audit.json`, run.audit));
-document.querySelector("#reset-button").addEventListener("click", () => {
-  localStorage.removeItem(STORAGE_KEY);
-  run = createRun(records);
-  feedback.textContent = "New simulation run ready.";
-  render();
-});
-
-render();
+start().catch(error=>{el('summary').textContent='Unable to validate the snapshot. '+error.message})

@@ -1,104 +1,48 @@
-# Enterprise Customer Launch Agent
+# Audit Migration & Validation Console
 
-An inspectable launch workflow for moving customer records into an enterprise system without silent data loss, duplicate retries, scope drift, or unapproved writes.
+[Open the console](https://enterprise-customer-launch-agent.vercel.app) · [FAC source](https://www.fac.gov/data/download/migration/) · [Data contract](DATA_CONTRACT.md)
 
-![Enterprise Customer Launch Agent cover](assets/enterprise-customer-launch-cover.png)
+An independent implementation analyst case study using public Federal Audit Clearinghouse migration metadata. The handoff question is whether every successful Census-to-GSA transfer has enough evidence for a reviewer to close it.
 
-[Live demo](https://enterprise-customer-launch-agent.vercel.app) | [Data contract](DATA_CONTRACT.md) | [Core workflow](core.mjs) | [Tests](tests/core.test.mjs)
+## Audit year 2022
 
-## 30-second brief
+| Measured population | Distinct submissions |
+|---|---:|
+| Successful crosswalk | 43,448 |
+| Inspection present | 43,038 |
+| Inspection present without invalid record | 42,452 |
+| Inspection and invalid record both present | 586 |
+| No inspection row | 410 |
 
-| Question | Answer |
-| --- | --- |
-| Who is this for? | An implementation lead, RevOps owner, or customer team approving a CRM migration. |
-| What is the costly problem? | Bad source data, accidental scope changes, interrupted jobs, duplicate writes, and weak rollback evidence turn a routine migration into operational risk. |
-| What did I build? | A deterministic launch workflow that profiles and quarantines records, previews the write scope, requires named approval, resumes idempotently, and emits audit receipts. |
-| What changed in the system? | 10,000 fictional records became 9,763 accepted records and 237 quarantined records. The workflow blocks writes before approval and retries without duplicating completed records. |
-| What remains unproved? | Authenticated Salesforce integration, real customer use, production ownership, adoption, and financial impact. |
+Every invalid row joined to a successful transfer. Treating SUCCESS as a quality check would miss 586 submissions. A missing inspection row warrants a request for evidence, not an automatic failure. FAC separately documents a lost submission (DBKEY 247680) outside the crosswalk.
 
-## Why a company pays for this
+## Walkthrough
 
-A migration creates value only when the destination data is trustworthy and the launch does not create a second cleanup project.
+1. Open Invalid records. Filter to federal_award for 463 submissions. Inspect the source columns, target field, and evidence counts. Multiple issues can affect one submission.
+2. Expand Inspection mappings to compare the recorded transformation rules. Mark a submission reviewed and export the filtered JSON for handoff.
+3. Open Without inspection to isolate evidence gaps. Search the complete register by report ID or DBKEY. Source & method lists source links, scope and file checksums.
 
-| Business risk | System control | Value mechanism |
-| --- | --- | --- |
-| Invalid records pollute the destination | Typed validation and reason-coded quarantine | Less downstream cleanup and fewer support escalations |
-| Stakeholders approve one scope but a different scope runs | Immutable `scopeFingerprint()` checked at execution | Preserves approval integrity |
-| A job fails halfway through | External idempotency keys and resumable batches | Avoids duplicate accounts and contacts |
-| Operators cannot explain what happened | Deterministic audit receipts at every material gate | Faster review, handoff, and incident reconstruction |
-| A completed launch needs reversal | Named rollback approval and restoration receipt | Creates a controlled recovery path |
+Review marks are local to this browser and snapshot. This is a read-only analysis of historical metadata, with no writes to FAC or Fieldguide and no claim of client deployment or time savings.
 
-These are economic mechanisms, not measured customer outcomes. This portfolio release uses fictional data and a mock adapter.
+## Reproduce
 
-## System architecture
+Use Python 3.11+ and Node 22.12+. The checked-in snapshot runs with no install.
 
-```mermaid
-flowchart LR
-    A[10,000 fictional CRM records] --> B[Profile and validate]
-    B --> C[9,763 accepted]
-    B --> Q[237 quarantined with reasons]
-    C --> D[Map Account and Contact objects]
-    D --> E[Zero-write dry run]
-    E --> F[Named approval and scope fingerprint]
-    F --> G[Salesforce-compatible mock adapter]
-    G --> H{Batch status}
-    H -->|Interrupted| I[Resume with idempotency keys]
-    I --> H
-    H -->|Complete| J[Count verification and audit receipt]
-    J --> K[Approved rollback path]
-```
-
-## Verified proof
-
-| Evidence | Result | Where to inspect |
-| --- | ---: | --- |
-| Deterministic source records | 10,000 | `generateLegacyRecords()` in [core.mjs](core.mjs) |
-| Accepted records | 9,763 | Profile step in the live demo and test fixtures |
-| Quarantined records | 237 | Reason-coded quarantine in the live demo |
-| External writes during dry run | 0 | `dryRun()` and audit receipt |
-| Duplicate writes after interrupted retry | 0 | `idempotencyKey()` and retry test |
-| Approval-scope drift | Blocked | `scopeFingerprint()` execution check |
-| Deterministic tests | 12 / 12 passed | [tests/core.test.mjs](tests/core.test.mjs) |
-
-## The important engineering choices
-
-### Quarantine instead of silent repair
-
-Missing emails, unsupported states, and invalid seat counts remain visible. The workflow does not infer values to force a clean-looking migration.
-
-### Approval attaches to an exact scope
-
-A named approval is not a generic permission slip. It includes a deterministic fingerprint of the mapped record set. Any post-approval scope change stops execution and requires a new dry run.
-
-### Retry means resume, not repeat
-
-Every accepted source record receives an external idempotency key. After a simulated interruption, the next batch skips completed records and continues from the remaining set.
-
-### Rollback is another governed operation
-
-Rollback requires a named human and produces a receipt. It is not an invisible reset button.
-
-## Inspect it in five minutes
-
-1. Open the [live demo](https://enterprise-customer-launch-agent.vercel.app).
-2. Profile the source and inspect the quarantine reasons.
-3. Generate the mapping and run the zero-write preview.
-4. Request and grant named approval.
-5. Simulate an interruption, retry the remaining records, then download the receipt or approve rollback.
-
-## Honest boundary
-
-This is a portfolio simulation with deterministic fictional records and a Salesforce-compatible mock adapter. It requires no Salesforce account.
-
-It proves workflow design, data contracts, validation, human approval gates, idempotent retry, rollback, auditability, and test design. It does not claim authenticated Salesforce work, customer deployment, production service ownership, adoption, or revenue impact.
-
-## Run locally
-
-```bash
+```sh
 npm test
 npm run serve
+# In another terminal with Playwright installed and Chromium available
+CHROMIUM_PATH=/usr/bin/chromium npm run qa
 ```
 
-Open `http://localhost:8808`.
+Port 8808 serves the static site. Omit CHROMIUM_PATH for Playwright's bundled browser. Set BASE_URL to test another deployment.
 
-Built by [Sidd Chauhan](https://siddchauhan.vercel.app) as evidence for AI Solutions Engineer, Forward Deployed Engineer, and enterprise implementation roles.
+To regenerate, use a fresh folder outside the repository. The downloader reuses existing originals.
+
+```sh
+python3 scripts/inspect_fac.py /tmp/fac-2022
+python3 scripts/build.py /tmp/fac-2022
+npm test
+```
+
+Check any drift against the published source hashes and investigate before changing snapshot expectations.
