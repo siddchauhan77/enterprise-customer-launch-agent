@@ -25,7 +25,7 @@ async function start(){
   const data = await (await fetch('fac.json')).json()
   const {manifest, mappings, audits} = data
   const counts = reconcile(data)
-  const labels = ['Crosswalk submissions','Invalid records','Without inspection','Matched, no flag']
+  const labels = ['All reports','FAC flagged','No inspection','Matched']
   const size = 9
   let group = 'FAC flagged', page = 0, current, filtered
   const storage = 'fac-review-'+Object.values(manifest).map(x=>x.sha256).join('-')
@@ -50,8 +50,8 @@ async function start(){
   function updateReport(){
     loadCases()
     const summary=readiness(queue,histories)
-    el('decision').textContent=summary.ready ? 'All exception decisions recorded. Ready for final review.' :
-      'Sign-off blocked. '+fmt(summary.remaining)+' of '+fmt(summary.total)+' exceptions still need approval.'
+    el('decision').textContent=summary.ready ? 'All exceptions have approval in this demo. Start the final review.' :
+      'Sign-off is on hold. '+fmt(summary.remaining)+' of '+fmt(summary.total)+' exceptions still need approval.'
     el('breakdown').innerHTML=Object.entries(summary.counts).map(([name,n])=>'<div>'+name+'<strong>'+fmt(n)+'</strong></div>').join('')
     return summary
   }
@@ -74,12 +74,12 @@ async function start(){
     const panel=document.createElement('section')
     panel.id='case'
     const label={
-      Open:['Case owner','What needs investigation?'],
-      Investigating:['Case owner','Evidence and proposed resolution'],
-      'Pending approval':['Independent reviewer','Reason for decision'],
-      Approved:['Reopened by','Reason to reopen']
+      Open:['Owner alias','What must the owner check?'],
+      Investigating:['Owner alias','What evidence did you find? What do you recommend?'],
+      'Pending approval':['Reviewer alias','Why do you approve or return this case?'],
+      Approved:['Your alias','Why must you reopen this case?']
     }[state]
-    panel.innerHTML='<strong>'+state+'</strong><small>Local demo · Use aliases and public evidence only.</small>'+
+    panel.innerHTML='<strong>'+state+'</strong><small>Use an alias. Enter public information only.</small>'+
       '<form><label>'+label[0]+'<input name="actor" required maxlength="60"></label>'+
       '<label>'+label[1]+'<textarea name="note" rows="3" maxlength="500" required></textarea></label>'+
       '<div class="case-actions"></div><div role="alert"></div></form>'
@@ -113,7 +113,7 @@ async function start(){
       try{
         const key=prefix+id
         const saved=localStorage.getItem(key)||'[]'
-        if(saved!==JSON.stringify(events)) throw Error('Case changed in another tab. Reload before saving.')
+        if(saved!==JSON.stringify(events)) throw Error('This case changed in another tab. Copy your note. Reload the page before you try again.')
         const next=advance(row,events,e.submitter.textContent,form.elements.actor.value,form.elements.note.value)
         localStorage.setItem(key,JSON.stringify(next))
         histories.set(id,next)
@@ -130,9 +130,10 @@ async function start(){
     el('mark').after(panel)
   }
   const inspected = manifest.inspection.rows_by_year['2022']
-  el('summary').textContent = fmt(inspected)+' submissions have inspection evidence ('+(inspected/audits.length*100).toFixed(2)+'%). All crosswalk entries show SUCCESS, including the FAC flags.'
+  el('summary').textContent = 'The crosswalk lists '+fmt(counts.All)+' successful transfers. FAC flagged '+fmt(counts['FAC flagged'])+' reports. Another '+fmt(counts['No inspection'])+' have no inspection record.'
+  el('files').textContent=fmt(inspected)+' reports have an inspection record ('+(inspected/audits.length*100).toFixed(2)+'%).'
   for (const [name,info] of Object.entries(manifest)){
-    el('files').insertAdjacentHTML('beforeend','<p><a href="'+info.source+'">'+name+' CSV ↗</a> · '+fmt(info.rows_by_year['2022'])+' rows in scope<br><small>SHA-256 '+info.sha256+'</small></p>')
+    el('files').insertAdjacentHTML('beforeend','<p><a href="'+info.source+'">'+name+' CSV ↗</a> · '+fmt(info.rows_by_year['2022'])+' records for 2022<br><small>SHA-256 '+info.sha256+'</small></p>')
   }
   const areas = new Set(audits.flatMap(row=>Object.keys(row[4]?.[1]||{}).map(i=>mappings[i][0])))
   for(const area of areas) el('area').add(new Option(human(area),area))
@@ -157,15 +158,16 @@ async function start(){
   }
   function detail(){
     const box = el('detail')
-    if(!current){box.textContent='No submission selected.';return}
+    if(!current){box.textContent='Select a report to see its evidence.';return}
     const [,id,source,inspection,invalid] = current
-    const advice = invalid ? 'Compare flagged fields with the source schedule and request confirmation before sign-off.' :
-      inspection ? 'Confirm the field mappings against the target schema.' : 'Request the inspection log before closing this evidence gap.'
-    box.innerHTML = '<div class="kicker">Submission evidence</div><h2>'+escape(id)+'</h2><small>Crosswalk #'+source+' · Inspection '+(inspection?'#'+inspection[0]:'absent')+' · Invalid '+(invalid?'#'+invalid[0]:'absent')+'</small><p>'+advice+'</p><button id="mark"></button>'+
-      (invalid?'<h3>Flagged fields</h3>'+(evidence(invalid)||'No field detail available. Request the issue description.'):'')+
-      (inspection?'<details '+(invalid?'':'open')+'><summary>Inspection mappings</summary>'+evidence(inspection)+'</details>':'')
+    const advice = invalid && !Object.keys(invalid[1]).length ? 'Ask the owner which fields need review.' : invalid ? 'Compare the flagged fields with the original filing. Ask the owner to confirm each difference.' :
+      inspection ? 'Check how each field in the original filing maps to the new system.' : 'Request the inspection log. If no log exists, ask the owner for an explanation.'
+    box.innerHTML = '<div class="kicker">Report details</div><h2>'+escape(id)+'</h2><small>Crosswalk #'+source+' · Inspection '+(inspection?'#'+inspection[0]:'missing')+' · Invalid record '+(invalid?'#'+invalid[0]:'none')+'</small><p>'+advice+'</p><button id="mark"></button>'+
+      (invalid?'<h3>Flagged fields</h3>'+(evidence(invalid)||'FAC flagged this report. The file gives no field details.'):'')+
+      (inspection?'<details '+(invalid?'':'open')+'><summary>How the fields map</summary>'+evidence(inspection)+'</details>':'')
     casePanel(current)
     el('mark').textContent = reviewed.has(id)?'✓ Reviewed · Undo':'Mark reviewed'
+    el('mark').insertAdjacentHTML('afterend',' <small>This mark does not approve a case.</small>')
     el('mark').onclick=()=>{
       if(reviewed.has(id)) reviewed.delete(id)
       else reviewed.add(id)
@@ -178,11 +180,11 @@ async function start(){
     el('progress').textContent=fmt(summary.counts.Approved)+' of '+fmt(queue.length)+' exceptions approved'
     el('csv').disabled=!filtered.length
     const visible=filtered.slice(page*size,(page+1)*size)
-    el('count').textContent=fmt(filtered.length)+' results'
+    el('count').textContent=fmt(filtered.length)+(filtered.length===1?' result':' results')
     el('pages').textContent=filtered.length ? fmt(page+1)+' / '+fmt(Math.ceil(filtered.length/size)) : '0 results'
     el('prev').disabled=!page
     el('next').disabled=(page+1)*size>=filtered.length
-    el('list').textContent=visible.length?'':'No matches. Try another search or select all submissions.'
+    el('list').textContent=visible.length?'':'No reports match these filters. Select All reports to clear the filters.'
     for(const row of visible){
       const b=document.createElement('button')
       b.className='row'
@@ -225,4 +227,4 @@ async function start(){
   document.querySelector('.queue').hidden=false
   document.querySelector('.panes').hidden=false
 }
-start().catch(error=>{el('summary').textContent='Unable to validate the snapshot. '+error.message})
+start().catch(error=>{el('summary').textContent='The console could not check the data. Reload the page. '+error.message})

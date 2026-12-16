@@ -4,58 +4,59 @@
 <title>Audit Migration &amp; Validation Console</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css">
 </head><body>
-<header><nav><strong><i>✓</i> Audit Ledger</strong><span>Implementation workspace</span><button id="about">Source &amp; method ↗</button></nav></header>
+<header><nav><strong><i>✓</i> Audit Ledger</strong><span>Migration review demo</span><button id="about">Data sources</button></nav></header>
 <main>
-<div class="kicker">Federal Audit Clearinghouse &nbsp; / &nbsp; Audit year 2022</div>
-<section class="title"><h1>Audit Migration &amp; Validation Console</h1><div class="downloads"><button id="csv" disabled>↓ CSV</button><button class="primary" id="export" disabled>↓ Review JSON</button></div></section>
-<p id="summary" role="status">Reconciling the FAC snapshot…</p>
+<div class="kicker">Federal Audit Clearinghouse (FAC) &nbsp; / &nbsp; Audit year 2022</div>
+<section class="title"><h1>Audit Migration &amp; Validation Console</h1><div class="downloads"><button id="csv" disabled>↓ Export CSV</button><button class="primary" id="export" disabled>↓ Export JSON</button></div></section>
+<p id="summary" role="status">Checking the 2022 audit records…</p>
 <details class="guide" open>
-  <summary>How the audit review works</summary>
+  <summary>How to review a transfer</summary>
   <div class="guide-body">
     <a class="diagram" href="docs/audit.html" target="_blank" rel="noopener">
-      <img src="docs/audit.svg" width="907" height="688" alt="Three FAC files go through Python checks. The browser loads the resulting snapshot, checks totals, saves case history locally and exports review files.">
-      Open interactive Archify diagram ↗
+      <img src="docs/audit.svg" width="907" height="688" alt="Python checks three FAC files. Your browser uses the results to display cases and save your decisions.">
+      Explore the Archify diagram ↗
     </a>
     <div>
-      <h2>What needs a second look?</h2>
-      <p>Every transfer in the crosswalk succeeded. Comparing it with the inspection and invalid audit files reveals two reasons to follow up.</p>
+      <h2>Why check a successful transfer?</h2>
+      <p>A report can reach the new system with errors. The inspection record can also be missing.</p>
       <ol>
-        <li><strong>Find a case.</strong> Choose <b>Invalid records</b> to check flagged fields or <b>Without inspection</b> to investigate a missing log.</li>
-        <li><strong>Follow the evidence.</strong> Search for <code>247273</code> and select the report. Assign an owner, record evidence and request a decision from a different reviewer.</li>
-        <li><strong>Check the handoff.</strong> CSV and Review JSON include your filtered results. The sign-off report always covers all 996 exceptions.</li>
+        <li><strong>Find a report.</strong> Enter <code>247273</code> in the search box. Check the fields that FAC flagged.</li>
+        <li><strong>Assign the case.</strong> Enter an owner and a question. Select <b>Assign</b>. Record the evidence. Ask a different reviewer for approval.</li>
+        <li><strong>Check progress.</strong> Open the <b>Sign-off report</b> for all 996 exceptions. Select <b>Export CSV</b> or <b>Export JSON</b> for the filtered results.</li>
       </ol>
-      <small>Demo decisions stay in this browser. Use aliases and public information only.</small>
+      <small>Use aliases and public information only. This browser saves your decisions. The demo cannot change FAC records.</small>
     </div>
   </div>
 </details>
 <section id="metrics" aria-label="Filter submissions"></section>
 <section class="queue" hidden>
-<div><strong id="progress"></strong><small>Full exception queue · Local demo only</small></div>
+<div><strong id="progress"></strong><small>All exceptions · Demo only</small></div>
 <select id="stage" aria-label="Exception stage"><option value="">All stages</option></select>
-<button id="report">Sign-off report ↗</button></section>
+<button id="report">Sign-off report</button></section>
 <p role="status" id="message"></p>
 <section class="panes" hidden>
-<article><div class="bar"><h2>Submission register</h2><small id="count"></small></div>
-<div class="tools"><input type="search" id="query" aria-label="Search all report IDs or DBKEYs" placeholder="Search report ID or DBKEY"><select id="area" aria-label="Invalid table"><option value="">All issue areas</option></select></div>
-<div class="row labels"><span>GSA report ID</span><span>DBKEY</span><span>Review status</span></div>
+<article><div class="bar"><h2>Audit reports</h2><small id="count"></small></div>
+<div class="tools"><input type="search" id="query" aria-label="Search by report ID or Census ID (DBKEY)" placeholder="Report ID or Census ID"><select id="area" aria-label="Filter by issue area"><option value="">All issue areas</option></select></div>
+<div class="row labels"><span>GSA report ID</span><span>Census ID</span><span>FAC data</span></div>
 <div id="list"></div>
 <div class="bar"><button id="prev">← Previous</button><small id="pages"></small><button id="next">Next →</button></div>
 </article>
 <article id="detail" aria-label="Submission evidence"></article>
 </section>
-<footer>Independent implementation study by Sidd Chauhan · Public migration metadata · Browser-only review</footer>
+<footer>Independent demo by Sidd Chauhan · Public FAC data from audit year 2022</footer>
 </main>
-<dialog><form method="dialog"><button>Close ×</button></form><h2>Reconciliation method</h2>
-<p>Filter the Census crosswalk by audit_year = 2022. Match DBKEY and verify the GSA report ID against each metadata export. All counts represent distinct submissions unless labeled as entries.</p>
-<p>FAC lists DBKEY 247680 as lost during migration. The denominator includes only crosswalk submissions. A successful transfer can still contain invalid data. Missing inspection evidence alone does not establish a failed transfer.</p>
-<p>Review flags take priority over missing inspections. “Matched” means an inspection exists without an invalid row. It does not certify audit accuracy. Review marks stay in this browser. No FAC data changes.</p>
+<dialog><form method="dialog"><button>Close ×</button></form><h2>How the console checks the files</h2>
+<p>The crosswalk links each Census ID (DBKEY) to a new GSA report ID. The console checks both IDs in the 2022 inspection and invalid audit files.</p>
+<p>The totals include only reports in the crosswalk. FAC lists Census ID 247680 as lost during the transfer. It is outside these totals.</p>
+<p>“FAC flagged” means the report appears in the invalid audit file. “No inspection” means the file has no matching inspection record. “Matched” means the report has an inspection record and no FAC flag. A match cannot confirm that the amounts are correct.</p>
+<p>Each report counts once. A report can have several field entries.</p>
 <a href="https://www.fac.gov/data/download/migration/" target="_blank" rel="noopener">FAC migration documentation ↗</a>
 <div id="files"></div></dialog>
 <dialog id="signoff"><form method="dialog"><button>Close ×</button></form>
 <div class="kicker">Audit year 2022 · Local demo</div>
-<h2>Exception sign-off</h2>
+<h2>Sign-off report</h2>
 <p id="decision"></p><div id="breakdown"></div>
-<p>Includes every exception across all filters. Names are self-entered. Approval records a local demo decision only. The remaining matched submissions still need any required accuracy checks.</p>
-<button id="receipt" class="primary">Download full report · JSON</button> <button id="print">Print / PDF</button>
+<p>This report includes all exceptions, even when you use filters. The demo does not verify names. A demo approval has no effect on the original audit.</p>
+<button id="receipt" class="primary">Download report (JSON)</button> <button id="print">Print or save as PDF</button>
 </dialog>
 <script type="module" src="app.js"></script></body></html>

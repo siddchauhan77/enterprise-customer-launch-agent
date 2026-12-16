@@ -20,13 +20,13 @@ The first two groups give an analyst **996 submissions for follow-up (2.29%)**. 
 
 ## Follow an exception through review
 
-The homepage opens with an Archify diagram and a three-step guide. Select the diagram to explore its components in a new tab, or collapse **How the audit review works** to go straight to the filters.
+The homepage opens with an Archify diagram and a three-step guide. Select the diagram to explore its components in a new tab, or collapse **How to review a transfer** to go straight to the filters.
 
-1. Search for `247273`. Compare **Flagged fields** with **Inspection mappings**. Look for the old column names and their destination field.
+1. Search for `247273`. Compare **Flagged fields** with **How the fields map**. Look for the old column names and their destination field.
 2. Search for `196390`. What evidence would you request here? The missing inspection calls for a different question.
 3. Enter a demo owner alias and an investigation question, then choose **Assign**. Record evidence and a proposed resolution before requesting approval. Use public details only.
 4. Enter a different reviewer alias and a reason. **Return for changes** sends the case back to the owner. **Approve** closes the demo case. **Reopen** retains the earlier decision and puts the case back in the queue.
-5. Filter by stage to see who owns the next step. **CSV** exports spreadsheet rows for the selection. **Review JSON** includes its full case histories. Both include all matching pages.
+5. Filter by stage to see who owns the next step. **CSV** exports spreadsheet rows for the selection. **Export JSON** includes its full case histories. Both include all matching pages.
 6. Open **Sign-off report**. The report always covers all 996 exceptions. It stays blocked until every case is approved, then indicates readiness for a separate final review. Print a PDF summary or download the full JSON record.
 
 Marking an item reviewed is a personal bookmark. It cannot close a case. Names are self-entered and browser data can be edited or cleared. This demo provides no authenticated approvals, shared inbox or notifications.

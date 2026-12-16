@@ -15,21 +15,21 @@ const normalize = name => name.normalize('NFKC').replace(/\s+/g,' ').toLowerCase
 
 export function advance(row, history, action, who, text, time = new Date().toISOString()) {
   const choices = actions[stage(row,history)]
-  if (!choices || !Object.hasOwn(choices,action)) throw Error('Action unavailable at this stage.')
+  if (!choices || !Object.hasOwn(choices,action)) throw Error('Check the case status before you try again.')
   const actor = who.trim(), note = text.trim()
-  if (!actor || !note || actor.length>60 || note.length>500) throw Error('Enter a name and a brief note.')
+  if (!actor || !note || actor.length>60 || note.length>500) throw Error('Enter an alias and a note.')
   const owner = history[0]?.actor ?? actor
   const deciding = stage(row,history) === 'Pending approval'
-  if (deciding && normalize(owner) === normalize(actor)) throw Error('Use a different reviewer from the case owner.')
+  if (deciding && normalize(owner) === normalize(actor)) throw Error('The owner cannot approve or return this case. Enter a different reviewer alias.')
   if (action === 'Request approval' && actor !== owner) throw Error('The assigned owner must submit evidence.')
   return [...history,{action,actor,note,time,stage:choices[action]}]
 }
 
 export function validateHistory(row, events) {
-  if (!Array.isArray(events)) throw Error('Unreadable case history')
+  if (!Array.isArray(events)) throw Error('The console cannot read the case history.')
   let history = []
   for (const event of events) {
-    if (isNaN(Date.parse(event.time))) throw Error('Missing event time')
+    if (isNaN(Date.parse(event.time))) throw Error('A case action has no valid date or time.')
     history = advance(row,history,event.action,event.actor,event.note,event.time)
   }
   return history
