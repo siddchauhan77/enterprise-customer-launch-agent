@@ -61,3 +61,7 @@ The console exports the current selection, review marks, mapping dictionary and 
 The [snapshot](../fac.json) retains source row IDs, mapping counts and file hashes. The [data contract](../DATA_CONTRACT.md) describes the fields. The [tests](../tests/core.test.mjs) check totals, overlap, lookup, filtering and rejection of duplicate or incomplete input.
 
 These findings measure metadata coverage. They do not establish the accuracy of financial amounts, whether historical issues remain unresolved today or how much time a team would save.
+
+## Testing the proposed handoff
+
+The demo now lets an analyst assign a case, document evidence, request approval and record a second name with a decision. Returning a case for changes requires resubmission. Reopening retains the earlier decision. The sign-off summary covers both queues even if the analyst exports only one filtered selection. A browser mark alone never reduces the number of outstanding decisions. These workflow events are entered locally by the user and are separate from the historical FAC evidence.

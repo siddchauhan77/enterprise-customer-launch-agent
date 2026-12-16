@@ -7,9 +7,14 @@
 <header><nav><strong><i>✓</i> Audit Ledger</strong><span>Implementation workspace</span><button id="about">Source &amp; method ↗</button></nav></header>
 <main>
 <div class="kicker">Federal Audit Clearinghouse &nbsp; / &nbsp; Audit year 2022</div>
-<section class="title"><h1>Audit Migration &amp; Validation Console</h1><button class="primary" id="export" disabled>↓ &nbsp; Export review</button></section>
+<section class="title"><h1>Audit Migration &amp; Validation Console</h1><div class="downloads"><button id="csv" disabled>↓ CSV</button><button class="primary" id="export" disabled>↓ Review JSON</button></div></section>
 <p id="summary" role="status">Reconciling the FAC snapshot…</p>
 <section id="metrics" aria-label="Filter submissions"></section>
+<section class="queue" hidden>
+<div><strong id="progress"></strong><small>Full exception queue · Local demo only</small></div>
+<select id="stage" aria-label="Exception stage"><option value="">All stages</option></select>
+<button id="report">Sign-off report ↗</button></section>
+<p role="status" id="message"></p>
 <section class="panes" hidden>
 <article><div class="bar"><h2>Submission register</h2><small id="count"></small></div>
 <div class="tools"><input type="search" id="query" aria-label="Search all report IDs or DBKEYs" placeholder="Search report ID or DBKEY"><select id="area" aria-label="Invalid table"><option value="">All issue areas</option></select></div>
@@ -27,4 +32,11 @@
 <p>Review flags take priority over missing inspections. “Matched” means an inspection exists without an invalid row. It does not certify audit accuracy. Review marks stay in this browser. No FAC data changes.</p>
 <a href="https://www.fac.gov/data/download/migration/" target="_blank" rel="noopener">FAC migration documentation ↗</a>
 <div id="files"></div></dialog>
+<dialog id="signoff"><form method="dialog"><button>Close ×</button></form>
+<div class="kicker">Audit year 2022 · Local demo</div>
+<h2>Exception sign-off</h2>
+<p id="decision"></p><div id="breakdown"></div>
+<p>Includes every exception across all filters. Names are self-entered. Approval records a local demo decision only. The remaining matched submissions still need any required accuracy checks.</p>
+<button id="receipt" class="primary">Download full report · JSON</button> <button id="print">Print / PDF</button>
+</dialog>
 <script type="module" src="app.js"></script></body></html>

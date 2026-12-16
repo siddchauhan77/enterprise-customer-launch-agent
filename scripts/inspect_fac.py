@@ -65,6 +65,19 @@ def fetch(path):
         tmp.unlink(missing_ok=True)
 
 
+def profile_fields(row, filled, bad_json):
+    for name in row.keys() - KEYS - {"id", "run_datetime"}:
+        if not row[name].strip():
+            continue
+        try:
+            value = json.loads(row[name])
+        except json.JSONDecodeError:
+            bad_json[name] += 1
+        else:
+            if value:
+                filled[name] += 1
+
+
 def inspect(path, kind):
     keys, ids, pairs, years = Counter(), Counter(), Counter(), Counter()
     filled, statuses, bad_json = Counter(), Counter(), Counter()
@@ -89,16 +102,7 @@ def inspect(path, kind):
         if kind == "crosswalk":
             statuses[row["migration_status"]] += 1
         else:
-            for name in row.keys() - KEYS - {"id", "run_datetime"}:
-                if not row[name].strip():
-                    continue
-                try:
-                    value = json.loads(row[name])
-                except json.JSONDecodeError:
-                    bad_json[name] += 1
-                else:
-                    if value:
-                        filled[name] += 1
+            profile_fields(row, filled, bad_json)
     if not years["2022"]:
         raise ValueError(f"{path.name}: no audit-year 2022 rows")
     with path.open("rb") as stream:

@@ -18,11 +18,16 @@ I built this console to investigate that question across the Federal Audit Clear
 
 The first two groups give an analyst **996 submissions for follow-up (2.29%)**. The report explains [why adding up the issue areas gives a misleading count](docs/report.md#why-the-issue-counts-differ).
 
-## Try a review in one minute
+## Follow an exception through review
 
 1. Search for `247273`. Compare **Flagged fields** with **Inspection mappings**. Look for the old column names and their destination field.
 2. Search for `196390`. What evidence would you request here? The missing inspection calls for a different question.
-3. Choose **Invalid records** and filter to **federal award**. Mark one of the 463 submissions reviewed. **Export review** downloads a JSON file for the entire filtered group.
+3. Enter a demo owner alias and an investigation question, then choose **Assign**. Record evidence and a proposed resolution before requesting approval. Use public details only.
+4. Enter a different reviewer alias and a reason. **Return for changes** sends the case back to the owner. **Approve** closes the demo case. **Reopen** retains the earlier decision and puts the case back in the queue.
+5. Filter by stage to see who owns the next step. **CSV** exports spreadsheet rows for the selection. **Review JSON** includes its full case histories. Both include all matching pages.
+6. Open **Sign-off report**. The report always covers all 996 exceptions. It stays blocked until every case is approved, then indicates readiness for a separate final review. Print a PDF summary or download the full JSON record.
+
+Marking an item reviewed is a personal bookmark. It cannot close a case. Names are self-entered and browser data can be edited or cleared. This demo provides no authenticated approvals, shared inbox or notifications.
 
 Review marks stay in your browser. This independent study reads historical metadata. It makes no changes to government systems and has no Fieldguide integration.
 

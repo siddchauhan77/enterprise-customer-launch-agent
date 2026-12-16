@@ -1,8 +1,12 @@
+import {actions, advance, stage, validateHistory, readiness, csv} from './workflow.mjs'
 function compactNumber(value) {
   return value === null || value === undefined ? "—" : Intl.NumberFormat("en-US").format(value);
 }
 function downloadJson(name, value) {
-  const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
+  download(name,JSON.stringify(value,null,2),'application/json')
+}
+function download(name,content,type){
+  const blob = new Blob([content], {type});
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = name;
@@ -26,6 +30,105 @@ async function start(){
   let group = 'FAC flagged', page = 0, current, filtered
   const storage = 'fac-review-'+Object.values(manifest).map(x=>x.sha256).join('-')
   const reviewed = new Set(JSON.parse(localStorage.getItem(storage)||'[]'))
+  const queue = audits.filter(row=>status(row)!=='Matched')
+  const prefix = storage+'-case-'
+  const histories = new Map()
+  function loadCases(){
+    for(const row of queue){
+      const saved = localStorage.getItem(prefix+row[1])
+      histories.set(row[1],saved ? validateHistory(row,JSON.parse(saved)) : [])
+    }
+  }
+  loadCases()
+  const phase = row=>stage(row,histories.get(row[1]))
+  for(const name of ['All exceptions',...Object.keys(actions)]) el('stage').add(new Option(name,name))
+  el('stage').onchange=()=>{
+    group='All'
+    el('query').value=el('area').value=''
+    refresh()
+  }
+  function updateReport(){
+    loadCases()
+    const summary=readiness(queue,histories)
+    el('decision').textContent=summary.ready ? 'All exception decisions recorded. Ready for final review.' :
+      'Sign-off blocked. '+fmt(summary.remaining)+' of '+fmt(summary.total)+' exceptions still need approval.'
+    el('breakdown').innerHTML=Object.entries(summary.counts).map(([name,n])=>'<div>'+name+'<strong>'+fmt(n)+'</strong></div>').join('')
+    return summary
+  }
+  el('report').onclick=()=>{
+    updateReport()
+    el('signoff').showModal()
+  }
+  el('print').onclick=()=>{updateReport();window.print()}
+  el('receipt').onclick=()=>downloadJson('FAC-2022-sign-off.json',{
+    scope:'Local demo · all 2022 exceptions · self-entered decisions',
+    generatedAt:new Date().toISOString(),manifest,counts,readiness:updateReport(),
+    exceptions:queue.map(row=>({dbkey:row[0],report_id:row[1],issue:status(row),stage:phase(row),history:histories.get(row[1])}))
+  })
+  el('csv').onclick=()=>download('FAC-2022-selection.csv',csv(filtered,histories,reviewed),'text/csv;charset=utf-8')
+
+  function casePanel(row){
+    const id=row[1], events=histories.get(id)
+    if(!events) return
+    const state=phase(row), owner=events[0]?.actor
+    const panel=document.createElement('section')
+    panel.id='case'
+    const label={
+      Open:['Case owner','What needs investigation?'],
+      Investigating:['Case owner','Evidence and proposed resolution'],
+      'Pending approval':['Independent reviewer','Reason for decision'],
+      Approved:['Reopened by','Reason to reopen']
+    }[state]
+    panel.innerHTML='<strong>'+state+'</strong><small>Local demo · Use aliases and public evidence only.</small>'+
+      '<form><label>'+label[0]+'<input name="actor" required maxlength="60"></label>'+
+      '<label>'+label[1]+'<textarea name="note" rows="3" maxlength="500" required></textarea></label>'+
+      '<div class="case-actions"></div><div role="alert"></div></form>'
+    const form=panel.querySelector('form')
+    if(owner){
+      const info=document.createElement('div')
+      info.textContent='Owner · '+owner
+      panel.querySelector('strong').after(info)
+      const log=document.createElement('details')
+      log.open=true
+      log.innerHTML='<summary>Case history ('+events.length+')</summary><ol></ol>'
+      for(const e of events){
+        const item=document.createElement('li')
+        item.textContent=e.actor+' · '+e.action+' · '+new Date(e.time).toLocaleString()+'\n'+e.note
+        log.querySelector('ol').append(item)
+      }
+      form.before(log)
+    }
+    if(state==='Investigating'){
+      form.elements.actor.value=owner
+      form.elements.actor.readOnly=true
+    }
+    for(const action of Object.keys(actions[state])){
+      const button=document.createElement('button')
+      button.textContent=action
+      if(action!=='Return for changes') button.className='primary'
+      panel.querySelector('.case-actions').append(button)
+    }
+    form.onsubmit=e=>{
+      e.preventDefault()
+      try{
+        const key=prefix+id
+        const saved=localStorage.getItem(key)||'[]'
+        if(saved!==JSON.stringify(events)) throw Error('Case changed in another tab. Reload before saving.')
+        const next=advance(row,events,e.submitter.textContent,form.elements.actor.value,form.elements.note.value)
+        localStorage.setItem(key,JSON.stringify(next))
+        histories.set(id,next)
+      }catch(error){
+        panel.querySelector('[role=alert]').textContent=error.message
+        return
+      }
+      if(el('stage').value && el('stage').value!=='All exceptions'){
+        el('stage').value=''
+        el('query').value=id
+        refresh()
+      }else render()
+    }
+    el('mark').after(panel)
+  }
   const inspected = manifest.inspection.rows_by_year['2022']
   el('summary').textContent = fmt(inspected)+' submissions have inspection evidence ('+(inspected/audits.length*100).toFixed(2)+'%). All crosswalk entries show SUCCESS, including the FAC flags.'
   for (const [name,info] of Object.entries(manifest)){
@@ -38,6 +141,7 @@ async function start(){
     b.innerHTML = labels[i]+'<b>'+fmt(counts[name])+'</b>'
     b.onclick = ()=>{
       group=name
+      el("stage").value=""
       el('area').value=el('query').value=''
       refresh()
     }
@@ -58,8 +162,9 @@ async function start(){
     const advice = invalid ? 'Compare flagged fields with the source schedule and request confirmation before sign-off.' :
       inspection ? 'Confirm the field mappings against the target schema.' : 'Request the inspection log before closing this evidence gap.'
     box.innerHTML = '<div class="kicker">Submission evidence</div><h2>'+escape(id)+'</h2><small>Crosswalk #'+source+' · Inspection '+(inspection?'#'+inspection[0]:'absent')+' · Invalid '+(invalid?'#'+invalid[0]:'absent')+'</small><p>'+advice+'</p><button id="mark"></button>'+
-      (invalid?'<h3>Flagged fields</h3>'+evidence(invalid):'')+
+      (invalid?'<h3>Flagged fields</h3>'+(evidence(invalid)||'No field detail available. Request the issue description.'):'')+
       (inspection?'<details '+(invalid?'':'open')+'><summary>Inspection mappings</summary>'+evidence(inspection)+'</details>':'')
+    casePanel(current)
     el('mark').textContent = reviewed.has(id)?'✓ Reviewed · Undo':'Mark reviewed'
     el('mark').onclick=()=>{
       if(reviewed.has(id)) reviewed.delete(id)
@@ -69,6 +174,9 @@ async function start(){
     }
   }
   function render(){
+    const summary=readiness(queue,histories)
+    el('progress').textContent=fmt(summary.counts.Approved)+' of '+fmt(queue.length)+' exceptions approved'
+    el('csv').disabled=!filtered.length
     const visible=filtered.slice(page*size,(page+1)*size)
     el('count').textContent=fmt(filtered.length)+' results'
     el('pages').textContent=filtered.length ? fmt(page+1)+' / '+fmt(Math.ceil(filtered.length/size)) : '0 results'
@@ -80,6 +188,12 @@ async function start(){
       b.className='row'
       b.setAttribute('aria-pressed',row===current)
       b.innerHTML='<span>'+escape(row[1])+(reviewed.has(row[1])?' ✓':'')+'</span><span>'+escape(row[0])+'</span><em class="'+(row[4]?'flag':row[3]?'ok':'gap')+'">'+status(row)+'</em>'
+      if(histories.has(row[1])){
+        const badge=document.createElement('small')
+        const owner=histories.get(row[1])[0]?.actor
+        badge.textContent=phase(row)+(owner?' · '+owner:'')
+        b.firstChild.append(badge)
+      }
       b.onclick=()=>{
         current=row
         render()
@@ -93,6 +207,8 @@ async function start(){
   function refresh(p=0){
     page=p
     filtered=select(data,group,el('query').value,el('area').value)
+    const scope=el('stage').value
+    if(scope) filtered=filtered.filter(row=>scope==='All exceptions'?histories.has(row[1]):phase(row)===scope)
     current=filtered[page*size]
     Array.from(el('metrics').children).forEach((b,i)=>b.setAttribute('aria-pressed',Object.keys(counts)[i]===group))
     render()
@@ -102,10 +218,11 @@ async function start(){
   el('prev').onclick=()=>refresh(page-1)
   el('next').onclick=()=>refresh(page+1)
   el('export').onclick=()=>downloadJson('FAC-2022-review.json',{
-    year:2022,manifest,counts,mappings,group,area:el('area').value,query:el('query').value,
-    submissions:filtered.map(row=>({dbkey:row[0],report_id:row[1],crosswalk_id:row[2],status:status(row),reviewed:reviewed.has(row[1]),inspection:row[3],invalid:row[4]}))
+    year:2022,stageFilter:el("stage").value,manifest,counts,mappings,group,area:el('area').value,query:el('query').value,
+    submissions:filtered.map(row=>({dbkey:row[0],report_id:row[1],crosswalk_id:row[2],status:status(row),reviewed:reviewed.has(row[1]),stage:phase(row),history:histories.get(row[1])||[],inspection:row[3],invalid:row[4]}))
   })
   refresh()
+  document.querySelector('.queue').hidden=false
   document.querySelector('.panes').hidden=false
 }
 start().catch(error=>{el('summary').textContent='Unable to validate the snapshot. '+error.message})
