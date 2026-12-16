@@ -20,6 +20,8 @@ The first two groups give an analyst **996 submissions for follow-up (2.29%)**. 
 
 ## Follow an exception through review
 
+The homepage opens with an Archify diagram and a three-step guide. Select the diagram to explore its components in a new tab, or collapse **How the audit review works** to go straight to the filters.
+
 1. Search for `247273`. Compare **Flagged fields** with **Inspection mappings**. Look for the old column names and their destination field.
 2. Search for `196390`. What evidence would you request here? The missing inspection calls for a different question.
 3. Enter a demo owner alias and an investigation question, then choose **Assign**. Record evidence and a proposed resolution before requesting approval. Use public details only.

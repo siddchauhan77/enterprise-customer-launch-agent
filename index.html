@@ -9,6 +9,25 @@
 <div class="kicker">Federal Audit Clearinghouse &nbsp; / &nbsp; Audit year 2022</div>
 <section class="title"><h1>Audit Migration &amp; Validation Console</h1><div class="downloads"><button id="csv" disabled>↓ CSV</button><button class="primary" id="export" disabled>↓ Review JSON</button></div></section>
 <p id="summary" role="status">Reconciling the FAC snapshot…</p>
+<details class="guide" open>
+  <summary>How the audit review works</summary>
+  <div class="guide-body">
+    <a class="diagram" href="docs/audit.html" target="_blank" rel="noopener">
+      <img src="docs/audit.svg" width="907" height="688" alt="Three FAC files go through Python checks. The browser loads the resulting snapshot, checks totals, saves case history locally and exports review files.">
+      Open interactive Archify diagram ↗
+    </a>
+    <div>
+      <h2>What needs a second look?</h2>
+      <p>Every transfer in the crosswalk succeeded. Comparing it with the inspection and invalid audit files reveals two reasons to follow up.</p>
+      <ol>
+        <li><strong>Find a case.</strong> Choose <b>Invalid records</b> to check flagged fields or <b>Without inspection</b> to investigate a missing log.</li>
+        <li><strong>Follow the evidence.</strong> Search for <code>247273</code> and select the report. Assign an owner, record evidence and request a decision from a different reviewer.</li>
+        <li><strong>Check the handoff.</strong> CSV and Review JSON include your filtered results. The sign-off report always covers all 996 exceptions.</li>
+      </ol>
+      <small>Demo decisions stay in this browser. Use aliases and public information only.</small>
+    </div>
+  </div>
+</details>
 <section id="metrics" aria-label="Filter submissions"></section>
 <section class="queue" hidden>
 <div><strong id="progress"></strong><small>Full exception queue · Local demo only</small></div>
