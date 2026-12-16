@@ -1,67 +1,82 @@
-# Should the 2022 audit migration be signed off?
+# Migration review for 43,448 federal audit submissions
 
-**Validation report · Sidd Chauhan · Independent implementation study**
+**Audit year 2022 · Independent validation report · Sidd Chauhan**
 
-[Open the console](https://enterprise-customer-launch-agent.vercel.app) · [Source files](https://www.fac.gov/data/download/migration/) · [Reproduction instructions](../README.md#reproduce)
+[Live console](https://enterprise-customer-launch-agent.vercel.app) · [Official FAC documentation](https://www.fac.gov/data/download/migration/) · [Verification instructions](../README.md#reproduce)
 
-## Recommendation
+## Decision for the implementation lead
 
-Keep the transfer status and the data quality decision separate. All 43,448 submissions in the 2022 crosswalk show `SUCCESS`. Comparing those submissions with two more files identifies **996 cases for follow-up**. I would open two review queues before recommending sign-off and record how each exception was resolved or accepted.
+**Open 996 cases for follow-up before final review.** Route 586 reports with known issues to the source owner. Ask the migration team for evidence on 410 other reports. A successful transfer alone cannot establish that the target data is accurate.
 
-## The record that changes the decision
+These are results from public Federal Audit Clearinghouse (FAC) migration records. The case assignments and approval decisions in the console are local exercises. FAC did not supply those decisions.
 
-Census submission `247273` appears in crosswalk row 68157. Its new GSA report ID is `2022-06-CENSUS-0000247273`. Inspection row 273943 provides evidence of processing. A check that stopped there would pass.
+## Inputs and source checks
 
-Invalid audit row 202 links to that same report. It contains 20 entries mapping `FINDINGREFNUMS` and `ELECAUDITSID` to `reference_number`. Those entries describe one submission. They do not establish 20 separate errors.
+The Census Bureau and the General Services Administration (GSA) used different report identifiers. FAC published a crosswalk that connects them. It also published inspection records and a list of invalid audits.
 
-The first question for the source owner is whether each migrated reference still points to the intended finding. Answering it requires access to the original filing and destination records. The public console omits the raw values.
+| Original CSV | Rows in file | Rows for audit year 2022 | Evidence |
+|---|---:|---:|---|
+| [Crosswalk](https://app.fac.gov/dissemination/public-data/gsa/migration/census_gsa_crosswalk.csv) | 276,791 | 43,448 | Census key, GSA report ID and migration status |
+| [Inspection](https://app.fac.gov/dissemination/public-data/gsa/migration/2022-inspectionrecord.csv) | 43,038 | 43,038 | Field mappings and transformation rules |
+| [Invalid audits](https://app.fac.gov/dissemination/public-data/gsa/migration/2022-invalidauditrecord.csv) | 586 | 586 | Reports with issues and any available field detail |
 
-## What the comparison measured
+**Verification result.** A second download matched all three [SHA-256 checksums](fac-2022.sha256). A fresh build reproduced every report, mapping and source profile in the deployed snapshot. JSON object key order can vary. The public extract omits raw field values, tax IDs and entity identifiers.
 
-The Federal Audit Clearinghouse (FAC) published a crosswalk linking Census IDs to GSA report IDs, an inspection log of transformations and a register of invalid audits. The [Python build](../scripts/build.py) filters by audit year, matches each Census key within 2022 and requires the GSA report ID to agree. A repeated key, missing identifier or unmatched metadata pair stops the build.
+**Scope limit.** FAC documents one lost submission for 2022, Census ID `247680`. It is outside the crosswalk. All percentages below use the 43,448 reports in the crosswalk. This analysis cannot establish the success rate for the full original population.
 
-| Check | Observed result |
-|---|---:|
-| Distinct 2022 crosswalk submissions | 43,448 |
-| Inspection rows linked to the crosswalk | 43,038 of 43,038 |
-| Invalid rows linked to both other files | 586 of 586 |
-| Inspection coverage within the crosswalk | 99.06% |
-| Crosswalk submissions without an inspection | 410 |
-| Inspected submissions without an invalid row | 42,452 |
+## Process
 
-Because all 586 flagged reports have inspection rows, the 410 without inspections form a separate group. Together they account for 996 of 43,448 submissions, or 2.29%.
+1. [Inspect the files](../scripts/inspect_fac.py). Filter on `audit_year`, since the date in the GSA ID describes a fiscal period.
+2. [Match the records](../scripts/build.py). Use the Census key (`dbkey`) for that year. Require the GSA `report_id` to match. Stop on missing keys, duplicate IDs, unmatched evidence or malformed JSON.
+3. Count the field entries for each submission. Save the source row IDs and mapping counts in [fac.json](../fac.json).
+4. [Check the totals](../core.mjs) in the browser. Classify a report as **FAC flagged** if the invalid file lists it. Otherwise, use **Matched** when an inspection exists and **No inspection** when one is missing.
 
-The denominator matters. FAC documents a lost 2022 submission, DBKEY `247680`, outside this crosswalk. The published crosswalk describes successful transfers only. It cannot establish what percentage of all original submissions arrived.
+The files contained no missing or repeated identifiers within scope. All 43,038 inspection rows matched the crosswalk. All 586 invalid rows matched both other files. Inspection coverage was 99.06%.
+
+## Three reports a reviewer can trace
+
+Use the **Data sources** button on the homepage to find the original files. In each CSV, look up the record by its `id` value. These values are identifiers, not spreadsheet line numbers.
+
+| Census ID | GSA report ID | Crosswalk ID | Inspection ID | Invalid ID |
+|---|---|---:|---:|---:|
+| 247273 | 2022-06-CENSUS-0000247273 | 68157 | 273943 | 202 |
+| 196390 | 2022-12-CENSUS-0000196390 | 22 | Absent | Absent |
+| 201487 | 2022-06-CENSUS-0000201487 | 68791 | 276539 | 1519 |
+
+**247273 — Check the references.** The crosswalk says `SUCCESS`. The invalid record has 20 entries that map `FINDINGREFNUMS` and `ELECAUDITSID` to `reference_number`. Ask the source owner to trace each reference to the intended finding. The 20 entries do not establish 20 separate errors. [View this case in the console screenshot](fac-247273.png).
+
+**196390 — Request a log.** The inspection export has no matching row. Ask whether the migration process should have produced a log. If it did, request a copy. A missing row does not prove the transfer failed.
+
+**201487 — Request the issue description.** The invalid file lists the report, but the extract has no field detail. Keep the case open until the owner can explain the flag.
 
 ## Why the issue counts differ
 
-| Area in the invalid file | Distinct submissions in that area |
-|---|---:|
-| Federal awards | 463 |
-| Findings | 85 |
-| Finding text | 21 |
-| Corrective action plan text | 29 |
+The invalid file identifies 463 reports in federal awards, 85 in findings, 21 in finding text and 29 in corrective action plan text. These counts sum to 598.
 
-These counts sum to 598. Grouping the snapshot by submission reveals why. Of the 586 flagged submissions, 559 have one area, 18 have two, one has three, and eight have no field mapping in the extracted invalid evidence. For example, DBKEY `201487` has invalid row 1519 but no mapped issue detail.
+Of the 586 flagged reports, 559 have one area, 18 have two and one has three. Eight have no mapped field detail. Counting by area would repeat 19 reports and omit eight. Use the report ID to assign work. Use the area filter to find the right specialist.
 
-Counting by area would duplicate some work and leave eight reports out of the queue. Assign work by submission ID and use the area as a filter.
+## Outputs and business decisions
 
-## Proposed handoff
+| Output | Measured scope | Decision it supports |
+|---|---:|---|
+| FAC flagged | 586 reports | Ask the source owner for a correction or an explanation. |
+| No inspection | 410 reports | Request a log or alternative evidence. |
+| Matched | 42,452 reports | Apply the required financial accuracy checks separately. |
 
-| Queue | First action | Evidence to request before closure |
-|---|---|---|
-| 586 FAC flags | Implementation analyst and source owner compare relevant fields. Request issue detail where absent. | Verified correction or documented acceptance by the responsible owner |
-| 410 missing inspections | Migration owner checks whether a log was expected. Start with DBKEY `196390`, crosswalk row 22. | Matching log or documented explanation and alternative verification |
-| 42,452 other matches | Reviewer applies the agreed accuracy checks | Source-to-target comparisons for the selected fields |
+The first two groups do not overlap. The review queue contains 996 distinct reports, or 2.29% of the crosswalk. This is the initial review population. The study did not measure actual corrections, labor savings or financial impact.
 
-The console exports the current selection, review marks, mapping dictionary and source checksums. A review mark records a local action. The implementation team would need to keep formal decisions in its own approval system.
+### What the analyst hands over
 
-## Evidence and limits
+The [case workflow](../workflow.mjs) records an owner alias, evidence, a proposed resolution and a reviewer decision. A reviewer must use a different alias. Returning a case requires another submission. Reopening a case preserves its history and restores the outstanding count.
 
-The [snapshot](../fac.json) retains source row IDs, mapping counts and file hashes. The [data contract](../DATA_CONTRACT.md) describes the fields. The [tests](../tests/core.test.mjs) check totals, overlap, lookup, filtering and rejection of duplicate or incomplete input.
+- **Export CSV** gives the next analyst one row per filtered report, including the owner, stage and latest action.
+- **Export JSON** preserves the selected case histories, field mappings and source details.
+- **Sign-off report** covers all 996 exceptions. Print the summary or save it as a PDF. Download the JSON report for the full queue.
 
-These findings measure metadata coverage. They do not establish the accuracy of financial amounts, whether historical issues remain unresolved today or how much time a team would save.
+### What the sign-off test proved
 
-## Testing the proposed handoff
+In a browser test, one simulated approval left 995 cases outstanding. The report still showed 995 when the screen displayed only the approved case. Reopening that case restored all 996. This prevents a filtered view from hiding pending decisions in the summary.
 
-The demo now lets an analyst assign a case, document evidence, request approval and record a second name with a decision. Returning a case for changes requires resubmission. Reopening retains the earlier decision. The sign-off summary covers both queues even if the analyst exports only one filtered selection. A browser mark alone never reduces the number of outstanding decisions. These workflow events are entered locally by the user and are separate from the historical FAC evidence.
+The demo indicates readiness for final review only when every exception has approval. Browser storage can be edited or cleared. It does not authenticate reviewers. Keep formal approval evidence in the organization’s controlled system.
+
+[Data tests](../tests/core.test.mjs) · [Workflow tests](../tests/workflow.test.mjs) · [Desktop and mobile checks](../scripts/qa.mjs) · [Architecture diagram](https://enterprise-customer-launch-agent.vercel.app/docs/audit)

@@ -1,41 +1,61 @@
-# Every transfer said SUCCESS. What would you check next?
+# All 43,448 transfers said SUCCESS. Which ones would you check first?
 
-*By Sidd Chauhan*
+*By Sidd Chauhan · An independent study of federal audit data*
 
-If you open [my audit console](https://enterprise-customer-launch-agent.vercel.app) and type **247273** into the search box, you’ll see a report that appears on two lists. One says it transferred successfully. The other says it had a data problem.
+Type **247273** into the search box in [my audit console](https://enterprise-customer-launch-agent.vercel.app). You’ll find a report that made it into the new system. You’ll also find it on the government’s list of invalid audits.
 
-Both lists are right.
+Both records are accurate. One tells you where the report went. The other gives you a reason to look inside it.
 
-That small contradiction is why I rebuilt a portfolio project. The original version generated fictional customer records and simulated a migration. For the next version, I wanted to see what an implementation analyst could actually conclude from the records a real migration left behind.
+![The console shows Census ID 247273, its three government record IDs and the flagged reference field](fac-247273.png)
 
-## A receipt for every transfer
+## I started with a receipt
 
-The Federal Audit Clearinghouse moved historical audit data from the Census Bureau to the General Services Administration. The agencies used different identifiers, so the government published a file called a crosswalk. Think of it as an address book with an old address and a new one for every report that made the move.
+The first version of this project used fictional customer records to simulate a move between systems. I wanted to know what an implementation analyst could prove after a real migration, with only the evidence the migration team left behind.
 
-I filtered that file to audit year 2022. All 43,448 rows said `SUCCESS`.
+The [Federal Audit Clearinghouse](https://www.fac.gov/data/download/migration/) publishes that evidence. When historical audit data moved from the Census Bureau to the General Services Administration, the reports got new IDs. The government published a file that pairs each old ID with its new one. That file is called a crosswalk.
 
-That sounds like an impressive result until you read [how the government defines the file](https://www.fac.gov/data/download/migration/). The crosswalk lists successful transfers. A report that never arrived could be missing from the list entirely. In fact, FAC describes one lost 2022 submission.
+I filtered the crosswalk to audit year 2022. All 43,448 rows said `SUCCESS`.
 
-So I changed the question. For the reports that did arrive, what else could I learn?
+There’s a catch. The crosswalk lists successful transfers. FAC separately documents a lost report, **247680**, that never appears in that count. If I used the crosswalk alone, I could give someone a receipt for each report that arrived. I couldn’t tell them whether everything arrived.
 
-## Two searches, two different conversations
+## Three files changed the question
 
-I used Python to match the old and new IDs against two more files. One describes what happened to fields during the move. The other lists audits with known problems.
+I downloaded the inspection records and invalid audit records for the same year. I used Python to match the Census IDs across the three files. Then I checked that each pair pointed to the same GSA report ID.
 
-Back to **247273**. Its inspection record is there. Its invalid record includes 20 entries tied to finding reference numbers. Those numbers help connect a finding to the right part of an audit. I’d ask the source owner to walk through one reference with me and show where it landed.
+You can retrace the search for **247273** in the original files. Look for these values in the `id` column.
 
-Now try **196390**. There’s no inspection row in the download. Asking someone to fix a field would be premature. My first question would be, “Should there be an inspection log for this report, and where can we find it?”
+| File | ID | What I found |
+|---|---:|---|
+| [Crosswalk](https://app.fac.gov/dissemination/public-data/gsa/migration/census_gsa_crosswalk.csv) | 68157 | The report transferred successfully. |
+| [Inspection](https://app.fac.gov/dissemination/public-data/gsa/migration/2022-inspectionrecord.csv) | 273943 | FAC recorded how it processed the fields. |
+| [Invalid audits](https://app.fac.gov/dissemination/public-data/gsa/migration/2022-invalidauditrecord.csv) | 202 | The evidence includes 20 entries for finding references. |
 
-That difference shaped the interface. I gave each group its own filter because the next conversation depends on which evidence is missing.
+All three point to `2022-06-CENSUS-0000247273`. I’d ask the person responsible for the original filing to pick one reference and show me the finding it points to in each system.
 
-## What I’d bring to a handoff
+Now try **196390**. Its inspection record is missing from the download. Before anyone edits a field, I’d ask the migration team a simpler question. Should a log exist for this report?
 
-Across the full crosswalk, **586 submissions appeared in the invalid file and 410 lacked inspection evidence**. Those groups didn’t overlap. That gave me 996 reports to prioritize for follow-up.
+Those two questions led to two groups in the console. **586 reports had a known flag. Another 410 had no matching inspection record.** The remaining 42,452 had an inspection and no flag. Checking the amounts would still require the underlying records.
 
-There was one more wrinkle. Filtering by problem area alone would miss eight flagged reports that had no field detail in the extracted evidence. If I’d built the review list from field names, those reports would have disappeared precisely because they were harder to explain.
+## Why I gave each report one case
 
-Instead, the console keeps each report on the list by ID. An analyst can open the evidence, mark what they’ve reviewed and export a filtered file for a colleague.
+When I added the counts for the four issue areas, I got 598. The invalid file had only 586 reports.
 
-The next time I see a green migration status, I’ll ask what the system had to verify before it could display that word. For this migration, I’d bring two things to the sign-off meeting — the transfer count and a list of questions the transfer count couldn’t answer.
+The difference mattered. Nineteen reports appeared in multiple areas. Eight had no mapped issue detail at all. If I handed out work by issue area, two people could investigate the same report while nobody picked up one of those eight.
 
-[Explore the demo](https://enterprise-customer-launch-agent.vercel.app) · [Read the validation report](report.md) · [See the code](https://github.com/siddchauhan77/enterprise-customer-launch-agent)
+So I used the report ID to organize the queue. That gave me **996 distinct cases for follow-up**, or 2.29% of the successful transfers. The team can use the issue area to choose a specialist without losing track of the report.
+
+## The test I cared about most
+
+Suppose I filter the screen to show only approved cases. Could that make a migration look ready for sign-off?
+
+I tested it in the browser. I assigned one case, entered a note and approved it with a different alias. After I filtered the list, the only visible case had approval.
+
+The sign-off report still showed **995 cases outstanding**. When I reopened the case, the count went back to 996.
+
+That distinction determines what I’d bring to a meeting. I’d send a specialist a filtered CSV to work through. I’d use the JSON export to show the history behind a decision. For the person responsible for sign-off, I’d print the full summary so they could see every outstanding case across the queue.
+
+The reports and flags come from real government files. I created the review actions for this test. They stay in the browser, and the demo cannot verify who entered them. No one approved a government audit through this project.
+
+The most useful question I can ask at a handoff is now much more specific than “Did the migration work?” It’s **“For each report we still need to check, who has the evidence we need next?”**
+
+[Try the console](https://enterprise-customer-launch-agent.vercel.app) · [Explore the Archify diagram](https://enterprise-customer-launch-agent.vercel.app/docs/audit) · [Read the report](report.md) · [Reproduce the results](../README.md#reproduce)
