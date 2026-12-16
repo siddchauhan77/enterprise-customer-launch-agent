@@ -14,6 +14,19 @@ try {
       'The crosswalk lists 43,448 successful transfers. FAC flagged 586 reports. Another 410 have no inspection record.')
     assert.equal(await page.innerText('#count'),'586 results')
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.click('#watch')
+    await page.waitForFunction(() => document.querySelector('#demo video').currentTime > 0.1)
+    const video = page.locator('#demo video')
+    assert.ok(await video.evaluate(v => v.duration > 41 && v.duration < 43 && v.videoWidth === 1600))
+    await video.evaluate(v => {
+      if (v.seekable.length && v.seekable.end(0) >= 37) v.currentTime = 37
+      else v.playbackRate = 12
+    })
+    await page.waitForFunction(() => document.querySelector('#demo video').currentTime > 37.1)
+    await page.click('#demo summary')
+    assert.ok(await page.locator('#demo details p').first().isVisible())
+    await page.click('#demo button')
+    await page.waitForFunction(() => document.querySelector('#demo video').paused)
     const map = page.locator('.diagram img')
     await map.evaluate(img => img.decode())
     assert.ok(await map.isVisible())

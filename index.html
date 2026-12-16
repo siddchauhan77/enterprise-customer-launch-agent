@@ -8,7 +8,10 @@
 <main>
 <div class="kicker">Federal Audit Clearinghouse (FAC) &nbsp; / &nbsp; Audit year 2022</div>
 <section class="title"><h1>Audit Migration &amp; Validation Console</h1><div class="downloads"><button id="csv" disabled>↓ Export CSV</button><button class="primary" id="export" disabled>↓ Export JSON</button></div></section>
-<p id="summary" role="status">Checking the 2022 audit records…</p>
+<div class="intro">
+  <p id="summary" role="status">Checking the 2022 audit records…</p>
+  <button id="watch" class="primary" aria-haspopup="dialog" aria-controls="demo">▶ Watch demo · 0:42</button>
+</div>
 <details class="guide" open>
   <summary>How to review a transfer</summary>
   <div class="guide-body">
@@ -58,5 +61,24 @@
 <p id="decision"></p><div id="breakdown"></div>
 <p>This report includes all exceptions, even when you use filters. The demo does not verify names. A demo approval has no effect on the original audit.</p>
 <button id="receipt" class="primary">Download report (JSON)</button> <button id="print">Print or save as PDF</button>
+</dialog>
+<dialog id="demo" aria-labelledby="demo-title">
+  <div class="bar">
+    <h2 id="demo-title">Review a flagged audit</h2>
+    <form method="dialog"><button autofocus>Close ×</button></form>
+  </div>
+  <video controls playsinline preload="none" poster="assets/audit-demo.jpg"
+         src="assets/audit-demo.mp4" aria-label="Audit review walkthrough with on-screen captions"></video>
+  <div class="demo-notes">
+    <small>42 seconds · On-screen text only · <a href="assets/audit-demo.mp4" download>Download MP4</a></small>
+    <details>
+      <summary>Read the transcript</summary>
+      <p><strong>00:00 · Check the totals.</strong> The 2022 crosswalk lists 43,448 successful transfers. FAC flagged 586 reports. Another 410 have no inspection record.</p>
+      <p><strong>00:09 · Find the evidence.</strong> Search for Census ID 247273. All three FAC files list this report. The invalid record contains 20 entries for finding references.</p>
+      <p><strong>00:19 · Assign the case.</strong> The analyst asks whether the references match the filing. The analyst cites FAC record 202, requests the original filing and selects Request approval.</p>
+      <p><strong>00:28 · Test the decision.</strong> A second alias records a demo approval in the same browser. This action does not change any government record.</p>
+      <p><strong>00:34 · Check sign-off.</strong> The search shows one case. The sign-off report counts all 996 exceptions. The other 995 still need approval. Print the summary or download the full report.</p>
+    </details>
+  </div>
 </dialog>
 <script type="module" src="app.js"></script></body></html>

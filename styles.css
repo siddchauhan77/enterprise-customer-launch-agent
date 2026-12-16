@@ -85,3 +85,11 @@ textarea{font:14px system-ui;border-radius:7px;border:1px solid #cad6d2;resize:v
 .guide li{margin-bottom:10px}
 .guide li b{display:inline;font:inherit;font-weight:600;letter-spacing:normal}
 @media(max-width:900px){.guide-body{grid-template-columns:1fr;gap:16px}.guide-body .diagram{max-width:560px;margin:auto}}
+
+.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 22px}
+.intro p{margin:0}
+#demo{width:min(1100px,96vw);max-width:96vw;max-height:94dvh;padding:0}
+#demo video{display:block;width:100%;aspect-ratio:16/9;max-height:65dvh;background:#0d302e}
+.demo-notes{padding:12px 21px 0}
+#demo .bar{padding:12px 21px}
+#demo button{white-space:nowrap}

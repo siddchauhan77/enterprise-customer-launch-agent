@@ -1,6 +1,6 @@
 # Audit Migration & Validation Console
 
-[Open the console](https://enterprise-customer-launch-agent.vercel.app) · [Validation report](docs/report.md) · [Project story](docs/blog.md) · [Interactive architecture](https://enterprise-customer-launch-agent.vercel.app/docs/audit)
+[Open the console](https://enterprise-customer-launch-agent.vercel.app) · [Watch the 42-second demo](https://enterprise-customer-launch-agent.vercel.app/assets/audit-demo.mp4) · [Validation report](docs/report.md) · [Project story](docs/blog.md) · [Interactive architecture](https://enterprise-customer-launch-agent.vercel.app/docs/audit)
 
 **Which reports should an analyst check before sign-off?** The Federal Audit Clearinghouse (FAC) recorded 43,448 successful transfers for audit year 2022. FAC also flagged 586 of those reports. Another 410 have no matching inspection record.
 

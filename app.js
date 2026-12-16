@@ -228,3 +228,13 @@ async function start(){
   document.querySelector('.panes').hidden=false
 }
 start().catch(error=>{el('summary').textContent='The console could not check the data. Reload the page. '+error.message})
+
+const demo = el('demo')
+const player = demo.querySelector('video')
+el('watch').onclick = () => {
+  demo.showModal()
+  demo.scrollTop = 0
+  if (player.ended) player.currentTime = 0
+  player.play().catch(() => player.focus())
+}
+demo.addEventListener('close', () => player.pause())
