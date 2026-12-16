@@ -10,6 +10,8 @@ try {
     page.on('pageerror',e=>errors.push(e.message))
     await page.goto(process.env.BASE_URL || 'http://127.0.0.1:8808/')
     await page.waitForSelector('#mark')
+    assert.equal(await page.innerText('#summary'),
+      'The crosswalk lists 43,448 successful transfers. FAC flagged 586 reports. Another 410 have no inspection record.')
     assert.equal(await page.innerText('#count'),'586 results')
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     const map = page.locator('.diagram img')
