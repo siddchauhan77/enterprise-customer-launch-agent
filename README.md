@@ -1,28 +1,38 @@
 # Audit Migration & Validation Console
 
-[Open the console](https://enterprise-customer-launch-agent.vercel.app) · [FAC source](https://www.fac.gov/data/download/migration/) · [Data contract](DATA_CONTRACT.md)
+[Try the console](https://enterprise-customer-launch-agent.vercel.app) · [Read the validation report](docs/report.md) · [Read the blog post](docs/blog.md) · [Data contract](DATA_CONTRACT.md)
 
-An independent implementation analyst case study using public Federal Audit Clearinghouse migration metadata. The handoff question is whether every successful Census-to-GSA transfer has enough evidence for a reviewer to close it.
+**Would you sign off on a migration if every row said `SUCCESS`?**
 
-## Audit year 2022
+Search for **247273** in the console. The government recorded a successful transfer. It also listed the same submission in its invalid audit file, with 20 entries related to finding reference numbers. A reviewer needs both pieces of information to decide what to check next.
 
-| Measured population | Distinct submissions |
-|---|---:|
-| Successful crosswalk | 43,448 |
-| Inspection present | 43,038 |
-| Inspection present without invalid record | 42,452 |
-| Inspection and invalid record both present | 586 |
-| No inspection row | 410 |
+I built this console to investigate that question across the Federal Audit Clearinghouse’s 2022 migration records. It compares three [public files](https://www.fac.gov/data/download/migration/) and shows the evidence behind each result.
 
-Every invalid row joined to a successful transfer. Treating SUCCESS as a quality check would miss 586 submissions. A missing inspection row warrants a request for evidence, not an automatic failure. FAC separately documents a lost submission (DBKEY 247680) outside the crosswalk.
+## From 43,448 transfers to a review list
 
-## Walkthrough
+| What the console found | Submissions | What an implementation analyst can do |
+|---|---:|---|
+| FAC listed the submission as invalid | 586 | Compare the flagged fields with the original filing |
+| No matching inspection row | 410 | Ask for the log or an explanation of its absence |
+| Inspection present with no invalid row | 42,452 | Continue with any required accuracy checks |
 
-1. Open Invalid records. Filter to federal_award for 463 submissions. Inspect the source columns, target field, and evidence counts. Multiple issues can affect one submission.
-2. Expand Inspection mappings to compare the recorded transformation rules. Mark a submission reviewed and export the filtered JSON for handoff.
-3. Open Without inspection to isolate evidence gaps. Search the complete register by report ID or DBKEY. Source & method lists source links, scope and file checksums.
+The first two groups give an analyst **996 submissions for follow-up (2.29%)**. The report explains [why adding up the issue areas gives a misleading count](docs/report.md#why-the-issue-counts-differ).
 
-Review marks are local to this browser and snapshot. This is a read-only analysis of historical metadata, with no writes to FAC or Fieldguide and no claim of client deployment or time savings.
+## Try a review in one minute
+
+1. Search for `247273`. Compare **Flagged fields** with **Inspection mappings**. Look for the old column names and their destination field.
+2. Search for `196390`. What evidence would you request here? The missing inspection calls for a different question.
+3. Choose **Invalid records** and filter to **federal award**. Mark one of the 463 submissions reviewed. **Export review** downloads a JSON file for the entire filtered group.
+
+Review marks stay in your browser. This independent study reads historical metadata. It makes no changes to government systems and has no Fieldguide integration.
+
+## How it works
+
+Python checks identifiers and prepares a public snapshot. Vercel serves the site. JavaScript checks the totals and filters the snapshot in the browser.
+
+![Three FAC files flow through Python ID checks into a browser console with three review groups and a worked example](docs/audit-map.png)
+
+[Open the diagram as a PDF](docs/audit-map.pdf)
 
 ## Reproduce
 
