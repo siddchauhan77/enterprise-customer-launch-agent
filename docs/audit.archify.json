@@ -4,11 +4,11 @@
   "meta": {
     "title": "Audit migration and validation",
     "locale": "en",
-    "output": ".archify/architecture-audit-20261216-170831/audit.html",
+    "output": ".archify/exception-review/audit.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/siddchauhan77/enterprise-customer-launch-agent.git",
-      "revision": "e2e660e967613561941250205834608dc0f39d88"
+      "revision": "8693c6ed83cdabac9a86f2dfa65677d563410535"
     }
   },
   "layout": {
@@ -67,8 +67,8 @@
         },
         {
           "path": "app.js",
-          "line": 20,
-          "end_line": 24
+          "line": 25,
+          "end_line": 27
         }
       ]
     },
@@ -81,18 +81,18 @@
       "sources": [
         {
           "path": "app.js",
-          "line": 20,
-          "end_line": 31
+          "line": 25,
+          "end_line": 34
         },
         {
           "path": "app.js",
-          "line": 92,
-          "end_line": 108
+          "line": 207,
+          "end_line": 223
         },
         {
-          "path": "docs/report.md",
-          "line": 7,
-          "end_line": 17
+          "path": "app.js",
+          "line": 51,
+          "end_line": 68
         }
       ]
     },
@@ -110,8 +110,8 @@
         },
         {
           "path": "app.js",
-          "line": 13,
-          "end_line": 24
+          "line": 17,
+          "end_line": 27
         },
         {
           "path": "docs/report.md",
@@ -123,38 +123,72 @@
     {
       "id": "marks",
       "type": "database",
-      "label": "Review marks",
+      "label": "Case history",
       "sublabel": "Local browser storage",
-      "explanation": "Each snapshot has its own list of reviewed report IDs. A mark stays on this browser.",
+      "explanation": "Each browser stores review marks and case decisions separately for this snapshot.",
       "sources": [
         {
           "path": "app.js",
-          "line": 27,
-          "end_line": 28
+          "line": 31,
+          "end_line": 42
         },
         {
           "path": "app.js",
-          "line": 62,
-          "end_line": 69
+          "line": 110,
+          "end_line": 120
+        },
+        {
+          "path": "app.js",
+          "line": 167,
+          "end_line": 174
         }
       ]
     },
     {
       "id": "export",
       "type": "external",
-      "label": "Review file",
-      "sublabel": "Filtered JSON",
-      "explanation": "On export, the analyst gets a file with the filtered reports, source information and local review marks.",
+      "label": "Analyst handoff",
+      "sublabel": "CSV, JSON or print",
+      "explanation": "CSV and review JSON follow the filters. Sign-off always counts all exceptions.",
       "sources": [
         {
           "path": "app.js",
-          "line": 4,
-          "end_line": 11
+          "line": 51,
+          "end_line": 68
         },
         {
           "path": "app.js",
-          "line": 103,
-          "end_line": 108
+          "line": 220,
+          "end_line": 223
+        },
+        {
+          "path": "app.js",
+          "line": 5,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "cases",
+      "type": "frontend",
+      "label": "Exception workflow",
+      "sublabel": "workflow.mjs",
+      "explanation": "Assign an owner, request approval with evidence and record a different reviewer name. A reopened case blocks readiness again. Names are self-entered.",
+      "sources": [
+        {
+          "path": "workflow.mjs",
+          "line": 1,
+          "end_line": 45
+        },
+        {
+          "path": "app.js",
+          "line": 110,
+          "end_line": 120
+        },
+        {
+          "path": "app.js",
+          "line": 51,
+          "end_line": 68
         }
       ]
     }
@@ -193,8 +227,14 @@
     {
       "from": "console",
       "to": "export",
-      "label": "On export",
+      "label": "On request",
       "id": "console-to-export"
+    },
+    {
+      "id": "console-cases",
+      "from": "console",
+      "to": "cases",
+      "label": "Check decision"
     }
   ],
   "cards": [
